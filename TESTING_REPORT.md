@@ -12,9 +12,9 @@
 
 | Metric | Value |
 |--------|-------|
-| Test files | 6 |
-| Total tests | 44 |
-| Passed | 44 |
+| Test files | 7 |
+| Total tests | 49 |
+| Passed | 49 |
 | Failed | 0 |
 | Errors | 0 |
 
@@ -30,6 +30,7 @@
 | Document management | `test_documents.py` | 10 | Passed |
 | Admin operations | `test_admin.py` | 6 | Passed |
 | Security | `test_security.py` | 2 | Passed |
+| Workflow extras | `test_workflow_extras.py` | 5 | Passed |
 
 ---
 

@@ -212,6 +212,17 @@ Files modified: All 6 documentation files
 Tests: 44 passed, 0 failed
 Next: Final acceptance criteria verification
 
+### 2026-12-06 | Submission hardening & requirement audit
+- Fixed frontend ES-module wiring (i18n/api imports), nav/logout/language handlers, mobile navigation
+- Authenticated document downloads (JWT header instead of a plain link)
+- Role-aware dashboard priority (each role sees actionable work first)
+- History now shows actor names, document uploads and localized actions
+- Admin guards: cannot demote/deactivate self; password changes are hashed correctly
+- Added demo data seeding, Dockerfile, render.yaml, .gitignore, GitHub Actions CI
+- Added README covering problem, workflow, AI use, impact measures, technical decisions and local run
+- Added 5 workflow/security regression tests
+- Tests: 49 passed, 0 failed
+
 ---
 
 ## Summary of Working Features

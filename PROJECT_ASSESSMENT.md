@@ -176,9 +176,9 @@ REJECTED is a terminal state reachable from any stage by the responsible officer
 
 | Metric | Value |
 |--------|-------|
-| Test files | 6 |
-| Total tests | 44 |
-| Passed | 44 |
+| Test files | 7 |
+| Total tests | 49 |
+| Passed | 49 |
 | Failed | 0 |
 
 All tests verified by running `pytest` against a separate test SQLite database.
