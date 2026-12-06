@@ -21,19 +21,19 @@ from models.user import User
 logger = logging.getLogger(__name__)
 
 DEMO_USERS = [
-    ("Ravi Kumar", "farmer@rythusahayak.gov.in", "FARMER"),
-    ("Lakshmi Devi", "field@rythusahayak.gov.in", "FIELD_OFFICER"),
-    ("Suresh Rao", "agri@rythusahayak.gov.in", "AGRICULTURE_OFFICER"),
+    ("రవి కుమార్", "farmer@rythusahayak.gov.in", "FARMER"),
+    ("లక్ష్మి దేవి", "field@rythusahayak.gov.in", "FIELD_OFFICER"),
+    ("సురేష్ రావు", "agri@rythusahayak.gov.in", "AGRICULTURE_OFFICER"),
 ]
 
 # (farmer, village, district, seed type, quantity, status, remarks, return reason, age days)
 DEMO_APPLICATIONS = [
-    ("Ravi Kumar", "Nandigama", "Krishna", "Paddy", 10, "SUBMITTED", None, None, 12),
-    ("Ravi Kumar", "Nandigama", "Krishna", "Paddy", 8, "VERIFIED", "All documents verified", None, 9),
-    ("Ravi Kumar", "Penamaluru", "Krishna", "Cotton", 6, "APPROVED", "Eligible; approved for 6 kg", None, 6),
-    ("Ravi Kumar", "Nandigama", "Krishna", "Maize", 15, "RETURNED", None, "Land record is unreadable. Please upload a clear copy.", 4),
-    ("Ravi Kumar", "Penamaluru", "Krishna", "Paddy", 5, "COMPLETED", "Seeds distributed at the mandal office", None, 2),
-    ("Ravi Kumar", "Nandigama", "Krishna", "Paddy", 20, "REJECTED", "Applicant already received the subsidy this season", None, 1),
+    ("రవి కుమార్", "Nandigama", "Krishna", "Paddy", 10, "SUBMITTED", None, None, 12),
+    ("రవి కుమార్", "Nandigama", "Krishna", "Paddy", 8, "VERIFIED", "All documents verified", None, 9),
+    ("రవి కుమార్", "Penamaluru", "Krishna", "Cotton", 6, "APPROVED", "Eligible; approved for 6 kg", None, 6),
+    ("రవి కుమార్", "Nandigama", "Krishna", "Maize", 15, "RETURNED", None, "Land record is unreadable. Please upload a clear copy.", 4),
+    ("రవి కుమార్", "Penamaluru", "Krishna", "Paddy", 5, "COMPLETED", "Seeds distributed at the mandal office", None, 2),
+    ("రవి కుమార్", "Nandigama", "Krishna", "Paddy", 20, "REJECTED", "Applicant already received the subsidy this season", None, 1),
 ]
 
 
