@@ -32,6 +32,9 @@ htmlcov/
 # --- Node ---
 node_modules/
 
+# --- Local-only documentation (recording scripts, notes) ---
+docs/
+
 # --- OS / editors ---
 .DS_Store
 Thumbs.db
