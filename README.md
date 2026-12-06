@@ -12,6 +12,8 @@ A bilingual (Telugu / English) workflow application for **subsidised seed distri
 > | Field Officer | `field@rythusahayak.gov.in` |
 > | Agriculture Officer | `agri@rythusahayak.gov.in` |
 > | Admin | `admin@rythusahayak.gov.in` |
+>
+> See **[DEMO_GUIDE.md](DEMO_GUIDE.md)** for the full role-by-role test script, demo data and video walkthrough plan.
 
 ---
 
