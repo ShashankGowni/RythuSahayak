@@ -910,7 +910,7 @@ const app = (() => {
             <h3>${i18n.t("nav.documents")}</h3>
             ${officerCanUpload ? `<span class="flex gap-2">
               <a class="btn btn-sm btn-outline" href="#/documents/${appData.id}">${i18n.t("app.documents.upload")}</a>
-              <a class="btn btn-sm btn-outline" href="#/application/edit/${appData.id}">${i18n.t("app.editDetails")}</a>
+              ${["SUBMITTED", "RETURNED"].includes(s) ? `<a class="btn btn-sm btn-outline" href="#/application/edit/${appData.id}">${i18n.t("app.editDetails")}</a>` : ""}
             </span>` : ""}
           </div>
           ${docs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th><th>AI</th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
