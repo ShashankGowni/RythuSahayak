@@ -1,7 +1,8 @@
 import re
+from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 def _check_password(value: str) -> str:
@@ -45,6 +46,41 @@ class PhoneUpdateRequest(BaseModel):
         if not re.fullmatch(r"\+?\d{10,15}", cleaned):
             raise ValueError("Enter a valid phone number with 10-15 digits")
         return cleaned
+
+
+OFFICER_ROLES = ("FIELD_OFFICER", "AGRICULTURE_OFFICER")
+
+
+class OfficerAccessRequest(BaseModel):
+    requested_role: str
+    employee_id: str = Field(min_length=2, max_length=50)
+    department: str = Field(min_length=2, max_length=100)
+
+    @field_validator("requested_role")
+    @classmethod
+    def valid_role(cls, value: str) -> str:
+        if value not in OFFICER_ROLES:
+            raise ValueError(f"Role must be one of: {', '.join(OFFICER_ROLES)}")
+        return value
+
+
+class OfficerAccessDecision(BaseModel):
+    reason: Optional[str] = None
+
+
+class OfficerRequestOut(BaseModel):
+    user_id: int
+    full_name: str
+    email: str
+    requested_role: Optional[str] = None
+    employee_id: Optional[str] = None
+    department: Optional[str] = None
+    status: str
+    note: Optional[str] = None
+    requested_at: Optional[datetime] = None
+    email_verified: bool = False
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PhoneVerifyRequest(BaseModel):

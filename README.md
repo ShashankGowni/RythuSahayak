@@ -130,6 +130,7 @@ AI is used in exactly two places, and **the human always decides**. Nothing is a
 - **Password reset**: single-use, expiring links; generic response so emails cannot be enumerated.
 - **Phone verification**: 6-digit OTP, hashed at rest, 10-minute expiry. Toggle enforcement with `REQUIRE_PHONE_VERIFICATION`.
 - **Role-based access control** plus resource ownership checks.
+- **Officer onboarding (maker-checker)**: public registration always creates a farmer. A farmer with a *verified* government email (`GOV_EMAIL_DOMAINS`, e.g. `@ap.gov.in`) can request an officer role from the Profile page; an admin reviews the request (employee ID, department) and approves or rejects it. A role is never self-granted, and every decision is audited.
 
 Email and SMS are optional and free by default: without SMTP/Twilio the messages are logged to the console. With `DEMO_MODE=true`, the API also returns the verification link and OTP so an evaluator can test the flow end to end without providers.
 

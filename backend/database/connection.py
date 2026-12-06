@@ -97,4 +97,16 @@ def ensure_schema() -> None:
             )
         if "last_login_at" not in user_cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN last_login_at DATETIME"))
+        for column, ddl in (
+            ("officer_request_status", "VARCHAR DEFAULT 'NONE'"),
+            ("officer_requested_role", "VARCHAR"),
+            ("employee_id", "VARCHAR"),
+            ("department", "VARCHAR"),
+            ("officer_request_note", "TEXT"),
+            ("officer_requested_at", "DATETIME"),
+            ("officer_reviewed_by", "INTEGER"),
+            ("officer_reviewed_at", "DATETIME"),
+        ):
+            if column not in user_cols:
+                conn.execute(text(f"ALTER TABLE users ADD COLUMN {column} {ddl}"))
         conn.commit()

@@ -28,6 +28,11 @@ class UserOut(BaseModel):
     email_verified: bool = False
     phone_number: Optional[str] = None
     phone_verified: bool = False
+    officer_request_status: str = "NONE"
+    officer_requested_role: Optional[str] = None
+    employee_id: Optional[str] = None
+    department: Optional[str] = None
+    officer_request_note: Optional[str] = None
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)

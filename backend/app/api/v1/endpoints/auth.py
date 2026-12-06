@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -20,6 +21,7 @@ from app.core.security import (
 from app.schemas.auth import (
     ForgotPasswordRequest,
     MessageResponse,
+    OfficerAccessRequest,
     PhoneUpdateRequest,
     PhoneVerifyRequest,
     ResetPasswordRequest,
@@ -29,6 +31,7 @@ from app.schemas.token import Token, RefreshRequest
 from app.schemas.user import UserCreate, UserOut
 from app.services.mailer import send_email
 from app.services.sms import send_sms
+from models.audit import AuditLog
 from models.user import User
 
 router = APIRouter()
@@ -294,6 +297,79 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     db.commit()
     return MessageResponse(
         message="Password reset successfully. Please log in with your new password."
+    )
+
+
+def _is_gov_email(email: str) -> bool:
+    email = (email or "").lower()
+    domain = email.rsplit("@", 1)[-1] if "@" in email else ""
+    return any(
+        domain == d or domain.endswith("." + d)
+        for d in settings.gov_email_domains_list
+    )
+
+
+@router.post("/officer-access-request", response_model=MessageResponse)
+def request_officer_access(
+    payload: OfficerAccessRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """A farmer with a verified government email can request an officer role.
+
+    The role is never granted immediately: an admin must approve it.
+    """
+    if current_user.role != "FARMER":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only farmer accounts can request officer access",
+        )
+    if not current_user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verify your email address before requesting officer access",
+        )
+    if not _is_gov_email(current_user.email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Officer access requires a government email address "
+                f"({', '.join(settings.gov_email_domains_list)}). "
+                "Register or update your account with your official email."
+            ),
+        )
+    if current_user.officer_request_status == "PENDING":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Your officer access request is already pending approval",
+        )
+
+    current_user.officer_request_status = "PENDING"
+    current_user.officer_requested_role = payload.requested_role
+    current_user.employee_id = payload.employee_id
+    current_user.department = payload.department
+    current_user.officer_request_note = None
+    current_user.officer_requested_at = _now()
+    db.commit()
+    db.add(
+        AuditLog(
+            user_id=current_user.id,
+            action="OFFICER_ACCESS_REQUEST",
+            entity_type="User",
+            entity_id=current_user.id,
+            new_values=json.dumps(
+                {
+                    "requested_role": payload.requested_role,
+                    "employee_id": payload.employee_id,
+                    "department": payload.department,
+                    "email": current_user.email,
+                }
+            ),
+        )
+    )
+    db.commit()
+    return MessageResponse(
+        message="Request submitted. An administrator will verify your details and approve it."
     )
 
 

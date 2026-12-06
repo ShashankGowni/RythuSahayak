@@ -334,6 +334,63 @@ const app = (() => {
             </div>
           </form>
         </div>
+
+        ${me.role === "FARMER" ? renderOfficerAccess(me) : ""}
+      </div>
+    `;
+  }
+
+  function renderOfficerAccess(me) {
+    const status = me.officer_request_status || "NONE";
+    const badge =
+      status === "PENDING"
+        ? `<span class="badge badge-approved">${i18n.t("officer.pending")}</span>`
+        : status === "APPROVED"
+        ? `<span class="badge badge-verified">${i18n.t("officer.approved")}</span>`
+        : status === "REJECTED"
+        ? `<span class="badge badge-rejected">${i18n.t("officer.rejected")}</span>`
+        : "";
+
+    let body = "";
+    if (status === "PENDING") {
+      body = `<div class="alert alert-warn">${i18n.t("officer.pendingHint")}</div>`;
+    } else if (status === "APPROVED") {
+      body = `<div class="alert alert-success">${i18n.t("officer.approvedHint")}</div>`;
+    } else {
+      body = `
+        ${status === "REJECTED" && me.officer_request_note ? `<div class="alert alert-error">${escapeHtml(me.officer_request_note)}</div>` : ""}
+        <p class="muted">${i18n.t("officer.hint")}</p>
+        <div id="officer-alert"></div>
+        <form data-form="officer-request">
+          <div class="form-group">
+            <label>${i18n.t("officer.requestedRole")}</label>
+            <select name="requested_role" class="form-input">
+              <option value="FIELD_OFFICER">${i18n.t("role.FIELD_OFFICER")}</option>
+              <option value="AGRICULTURE_OFFICER">${i18n.t("role.AGRICULTURE_OFFICER")}</option>
+            </select>
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("officer.employeeId")}</label>
+            <input type="text" name="employee_id" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("officer.department")}</label>
+            <input type="text" name="department" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <button type="submit" class="btn btn-primary">${i18n.t("officer.submit")}</button>
+          </div>
+        </form>`;
+    }
+
+    return `
+      <div class="card mt-2">
+        <div class="section-head">
+          <h3>${i18n.t("officer.title")}</h3>
+          ${badge}
+        </div>
+        <p class="muted">${i18n.t("officer.email")}: <strong>${escapeHtml(me.email)}</strong> ${me.email_verified ? "" : `(${i18n.t("auth.notVerified")})`}</p>
+        ${body}
       </div>
     `;
   }
@@ -863,11 +920,38 @@ const app = (() => {
   async function renderAdminUsers() {
     if (currentUser.role !== "ADMIN") { window.location.hash = "#/dashboard"; return; }
     let users;
-    try { users = await api.get("/users"); } catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
+    let requests = [];
+    try {
+      users = await api.get("/users");
+      requests = await api.get("/admin/role-requests");
+    } catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
     ROOT.innerHTML = `
       <div style="max-width:900px;margin:1rem auto;padding:1rem;">
         <h2>${i18n.t("admin.users.title")}</h2>
         <div id="admin-users-alert"></div>
+
+        <div class="card mb-2">
+          <div class="section-head">
+            <h3>${i18n.t("officer.requestsTitle")}</h3>
+            <span class="muted">${requests.length}</span>
+          </div>
+          ${requests.length ? `<div class="task-list">
+            ${requests.map(r => `
+              <div class="task task-urgent">
+                <span class="task-bar"></span>
+                <span class="task-main">
+                  <span class="task-title">${escapeHtml(r.full_name)} &middot; ${escapeHtml(r.email)}</span>
+                  <span class="task-sub">${i18n.t("officer.requestedRole")}: ${i18n.t("role." + (r.requested_role || "FARMER"))} &middot; ${i18n.t("officer.employeeId")}: ${escapeHtml(r.employee_id || "-")} &middot; ${escapeHtml(r.department || "-")}</span>
+                  <span class="task-sub">${r.email_verified ? i18n.t("auth.verified") : i18n.t("auth.notVerified")} &middot; ${escapeHtml(formatDate(r.requested_at))}</span>
+                </span>
+                <span class="task-meta">
+                  <button class="btn btn-sm btn-primary" data-action="approve-officer" data-user-id="${r.user_id}">${i18n.t("officer.approve")}</button>
+                  <button class="btn btn-sm btn-outline" data-action="reject-officer" data-user-id="${r.user_id}">${i18n.t("officer.reject")}</button>
+                </span>
+              </div>`).join("")}
+          </div>` : `<div class="empty-state">${i18n.t("officer.noRequests")}</div>`}
+        </div>
+
         <table class="table">
           <thead><tr><th>${i18n.t("admin.users.email")}</th><th>${i18n.t("admin.users.role")}</th><th>${i18n.t("admin.users.isActive")}</th><th>${i18n.t("app.actions")}</th></tr></thead>
           <tbody>
@@ -954,6 +1038,7 @@ const app = (() => {
                       formType === "forgot-password" ? "forgot-alert" :
                       formType === "reset-password" ? "reset-alert" :
                       formType === "profile-phone" || formType === "profile-otp" ? "phone-alert" :
+                      formType === "officer-request" ? "officer-alert" :
                       formType === "app-create" ? "app-create-alert" :
                       formType === "app-edit" ? "app-edit-alert" :
                       formType === "doc-upload" ? "doc-upload-alert" : null;
@@ -1018,6 +1103,14 @@ const app = (() => {
           const data = await api.post("/auth/me/phone/verify", { otp: fd.get("otp") });
           showAlert(alertId, "success", data.message);
           setTimeout(() => render(), 800);
+        } else if (formType === "officer-request") {
+          const data = await api.post("/auth/officer-access-request", {
+            requested_role: fd.get("requested_role"),
+            employee_id: fd.get("employee_id"),
+            department: fd.get("department"),
+          });
+          showAlert(alertId, "success", data.message);
+          setTimeout(() => render(), 1200);
         } else if (formType === "app-create") {
           await api.post("/applications", {
             farmer_name: fd.get("farmer_name"),
@@ -1118,6 +1211,25 @@ const app = (() => {
           if (box && data.dev_token) {
             box.innerHTML = `<div class="alert alert-success">${i18n.t("auth.demoToken")}: <a href="#/verify-email/${encodeURIComponent(data.dev_token)}">${i18n.t("auth.openVerifyLink")}</a></div>`;
           }
+        } catch (err) {
+          alert(err.message || i18n.t("common.error"));
+        }
+      } else if (action === "approve-officer") {
+        const userId = btn.dataset.userId;
+        if (!confirm(i18n.t("officer.confirmApprove"))) return;
+        try {
+          await api.post("/admin/role-requests/" + userId + "/approve", {});
+          await render();
+        } catch (err) {
+          alert(err.message || i18n.t("common.error"));
+        }
+      } else if (action === "reject-officer") {
+        const userId = btn.dataset.userId;
+        const reason = prompt(i18n.t("officer.rejectReason"));
+        if (reason === null) return;
+        try {
+          await api.post("/admin/role-requests/" + userId + "/reject", { reason: reason || undefined });
+          await render();
         } catch (err) {
           alert(err.message || i18n.t("common.error"));
         }

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
 
     # Authentication hardening
     FRONTEND_BASE_URL: str = "http://localhost:8000"
+    # Domains accepted for officer access requests (comma-separated).
+    GOV_EMAIL_DOMAINS: str = "gov.in,ap.gov.in,telangana.gov.in,nic.in"
     REQUIRE_EMAIL_VERIFICATION: bool = False
     REQUIRE_PHONE_VERIFICATION: bool = False
     EMAIL_TOKEN_EXPIRE_MINUTES: int = 60
@@ -97,6 +99,10 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
     )
+
+    @property
+    def gov_email_domains_list(self) -> List[str]:
+        return [d.strip().lower() for d in self.GOV_EMAIL_DOMAINS.split(",") if d.strip()]
 
     @property
     def cors_origins_list(self) -> List[str]:
