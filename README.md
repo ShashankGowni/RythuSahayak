@@ -4,14 +4,16 @@ A bilingual (Telugu / English) workflow application for **subsidised seed distri
 
 > **Live demo:** _add the deployed URL here after deployment (see [Deploy](#deploy))_
 >
-> **Demo logins** (created when `SEED_DEMO_DATA=true`; password `Demo@12345`)
+> **Demo logins** (created when `SEED_DEMO_DATA=true`)
 >
-> | Role | Email |
-> |---|---|
-> | Farmer | `farmer@rythusahayak.gov.in` |
-> | Field Officer | `field@rythusahayak.gov.in` |
-> | Agriculture Officer | `agri@rythusahayak.gov.in` |
-> | Admin | `admin@rythusahayak.gov.in` |
+> | Role | Name | Email | Password |
+> |---|---|---|---|
+> | Farmer | Ravi Kumar | `farmer@rythusahayak.gov.in` | `Demo@12345` |
+> | Field Officer | Lakshmi Devi | `field@rythusahayak.gov.in` | `Demo@12345` |
+> | Agriculture Officer | Suresh Rao | `agri@rythusahayak.gov.in` | `Demo@12345` |
+> | Admin | System Administrator | `admin@rythusahayak.gov.in` | as set in `ADMIN_PASSWORD` |
+>
+> **Verified account:** all demo accounts above are pre-verified (email verified) and active, so testers can log in immediately - no OTP or email confirmation is needed.
 >
 ---
 
