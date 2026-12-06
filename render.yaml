@@ -20,10 +20,11 @@ services:
       #   DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/db
       - key: DATABASE_URL
         value: sqlite:///./rythusahayak.db
-      # Demo only: lets evaluators test email/phone verification without an
-      # email or SMS provider. Remove for a real production deployment.
+      # Never expose OTPs or reset links in a public deployment.
+      # Set to "true" only for a private evaluation instance without
+      # SMS/email providers.
       - key: DEMO_MODE
-        value: "true"
+        value: "false"
       - key: CORS_ORIGINS
         value: "*"
       - key: LLM_PRIMARY_PROVIDER
