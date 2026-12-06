@@ -115,6 +115,8 @@ body {
 .detail-meta div { display: flex; flex-direction: column; }
 .detail-meta strong { font-size: 0.95rem; }
 .remarks { background: #f9fafb; border-left: 3px solid #d1d5db; padding: 0.5rem 0.75rem; margin-top: 0.75rem; font-size: 0.9rem; }
+.stage-note { margin-top: 0.75rem; font-size: 0.85rem; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+.stage-note.warn { color: #9a3412; background: #fff7ed; border-color: #fed7aa; }
 .action-card h3 { margin-bottom: 0.5rem; }
 .table-wrap { overflow-x: auto; }
 .alert-warn { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }

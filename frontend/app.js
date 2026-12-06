@@ -735,7 +735,7 @@ const app = (() => {
       const isOwner = currentUser.role === "FARMER" && appData.farmer_id === currentUser.id;
       const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
       if (!isOfficer && !isOwner) {
-        showAlert("detail-alert", "error", "Not authorized");
+        ROOT.innerHTML = `<div class="alert alert-error">${i18n.t("common.notAuthorized")}</div>`;
         return;
       }
       docs = await api.get("/documents/application/" + id);
@@ -878,6 +878,19 @@ const app = (() => {
       </tr>`;
     }).join("");
 
+    const stageInfo = {
+      SUBMITTED: "app.waitingField",
+      VERIFIED: "app.waitingAgri",
+      APPROVED: "app.waitingAdmin",
+      RETURNED: "app.waitingFarmer",
+      COMPLETED: "app.closedCompleted",
+      REJECTED: "app.closedRejected",
+    }[s];
+    const approvedMistakeNote =
+      s === "APPROVED" && role === "AGRICULTURE_OFFICER"
+        ? `<p class="stage-note warn">${i18n.t("app.approvedByMistake")}</p>`
+        : "";
+
     ROOT.innerHTML = `
       <div class="page">
         <div id="detail-alert"></div>
@@ -897,6 +910,8 @@ const app = (() => {
             <div><span class="muted">${i18n.t("admin.audit.time")}</span><strong>${escapeHtml(formatDate(appData.created_at))}</strong></div>
           </div>
           ${renderTimeline(appData.status)}
+          ${stageInfo ? `<p class="stage-note">${i18n.t(stageInfo)}</p>` : ""}
+          ${approvedMistakeNote}
           ${appData.remarks ? `<p class="remarks"><strong>Remarks:</strong> ${escapeHtml(appData.remarks)}</p>` : ""}
           ${appData.return_reason ? `<p class="remarks"><strong>${i18n.t("app.returnReason")}:</strong> ${escapeHtml(appData.return_reason)}</p>` : ""}
         </div>
@@ -935,7 +950,9 @@ const app = (() => {
       window.location.hash = "#/dashboard"; return;
     }
     if (!["SUBMITTED", "RETURNED"].includes(appData.status)) {
-      window.location.hash = "#/application/" + id; return;
+      showToast(i18n.t("app.editLocked"), "error");
+      window.location.hash = "#/application/" + id;
+      return;
     }
     ROOT.innerHTML = `
       <div class="card form-card">

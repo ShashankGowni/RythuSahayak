@@ -27,9 +27,6 @@ async function request(path, opts = {}) {
     window.location.hash = "#/login";
     throw new Error("Unauthorized");
   }
-  if (res.status === 403) {
-    throw new Error("Forbidden");
-  }
   let data = null;
   const ct = res.headers.get("content-type") || "";
   if (ct.includes("application/json")) {
