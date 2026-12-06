@@ -70,7 +70,7 @@ The backend serves both the API (under `/api/v1`) and the frontend SPA (at `/`).
 | `GEMINI_API_KEY` | Google Gemini API key (free tier) | No | – |
 | `GEMINI_MODEL` | Gemini model | No | gemini-flash-latest |
 | `GROQ_API_KEY` | Groq API key (free tier) | No | – |
-| `GROQ_MODEL` | Groq model | No | llama-3.3-70b-versatile |
+| `GROQ_MODEL` | Groq model | No | openai/gpt-oss-120b |
 | `OPENROUTER_API_KEY` | OpenRouter API key (free tier, :free models only) | No | – |
 | `OPENROUTER_MODEL` | OpenRouter model (must be a `:free` model) | No | google/gemma-4-31b-it:free |
 | `LLM_ENABLED` | Enable cloud LLM calls | No | true |

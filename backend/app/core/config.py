@@ -53,7 +53,7 @@ class Settings(BaseSettings):
 
     # Groq (free tier; https://console.groq.com/keys)
     GROQ_API_KEY: Optional[str] = None
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
 
     # OpenRouter (free tier; MUST use a ":free" model only)
     OPENROUTER_API_KEY: Optional[str] = None
