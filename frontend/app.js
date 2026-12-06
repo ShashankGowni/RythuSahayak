@@ -299,7 +299,7 @@ const app = (() => {
           <div class="form-group">
             <label>${i18n.t("auth.newPassword")}</label>
             <input type="password" name="new_password" class="form-input" required />
-            <p class="file-upload-hint">${i18n.t("common.required")}: 8+ chars, a letter and a digit</p>
+            <p class="file-upload-hint">${i18n.t("auth.passwordHint")}</p>
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("register.confirmPassword")}</label>
@@ -464,7 +464,7 @@ const app = (() => {
           <div class="form-group mt-2">
             <label>${i18n.t("login.password")}</label>
             <input type="password" name="password" class="form-input" required />
-            <p class="file-upload-hint">${i18n.t("common.required")}: 8+ chars, a letter and a digit</p>
+            <p class="file-upload-hint">${i18n.t("auth.passwordHint")}</p>
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("register.confirmPassword")}</label>
@@ -877,7 +877,7 @@ const app = (() => {
       } catch (e) {}
       return `<tr>
         <td>${escapeHtml(detail)}</td>
-        <td>${escapeHtml(h.user_name || (h.user_id !== null ? "User #" + h.user_id : "System"))}</td>
+        <td>${escapeHtml(h.user_name || (h.user_id !== null ? i18n.t("common.user") + " #" + h.user_id : i18n.t("common.system"))) }</td>
         <td>${escapeHtml(formatDate(h.created_at))}</td>
       </tr>`;
     }).join("");
@@ -916,7 +916,7 @@ const app = (() => {
           ${renderTimeline(appData.status)}
           ${stageInfo ? `<p class="stage-note">${i18n.t(stageInfo)}</p>` : ""}
           ${approvedMistakeNote}
-          ${appData.remarks ? `<p class="remarks"><strong>Remarks:</strong> ${escapeHtml(appData.remarks)}</p>` : ""}
+          ${appData.remarks ? `<p class="remarks"><strong>${i18n.t("app.remarks")}:</strong> ${escapeHtml(appData.remarks)}</p>` : ""}
           ${appData.return_reason ? `<p class="remarks"><strong>${i18n.t("app.returnReason")}:</strong> ${escapeHtml(appData.return_reason)}</p>` : ""}
         </div>
 
@@ -932,7 +932,7 @@ const app = (() => {
               ${["SUBMITTED", "RETURNED"].includes(s) ? `<a class="btn btn-sm btn-outline" href="#/application/edit/${appData.id}">${i18n.t("app.editDetails")}</a>` : ""}
             </span>` : ""}
           </div>
-          ${docs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th><th>AI</th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
+          ${docs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>${i18n.t("doc.file")}</th><th>${i18n.t("doc.type")}</th><th>${i18n.t("doc.size")}</th><th></th><th>${i18n.t("doc.ai")}</th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
         </div>
 
         <div class="card mt-2">
@@ -1029,7 +1029,7 @@ const app = (() => {
           <div class="form-group mt-2">
             <label>${i18n.t("app.documents.file")}</label>
             <input type="file" name="file" class="form-input" required />
-            <p class="file-upload-hint">PDF, JPG, PNG &bull; Max 10MB</p>
+            <p class="file-upload-hint">${i18n.t("doc.fileHint")}</p>
           </div>
           <div class="form-group mt-2">
             <button type="submit" class="btn btn-primary w-full">${i18n.t("app.documents.uploadBtn")}</button>
@@ -1111,10 +1111,10 @@ const app = (() => {
       <div style="max-width:1100px;margin:1rem auto;padding:1rem;">
         <h2>${i18n.t("admin.audit.title")}</h2>
         <table class="table">
-          <thead><tr><th>${i18n.t("admin.audit.user")}</th><th>${i18n.t("admin.audit.action")}</th><th>Entity</th><th>${i18n.t("admin.audit.time")}</th></tr></thead>
+          <thead><tr><th>${i18n.t("admin.audit.user")}</th><th>${i18n.t("admin.audit.action")}</th><th>${i18n.t("admin.audit.entity")}</th><th>${i18n.t("admin.audit.time")}</th></tr></thead>
           <tbody>
             ${logs.map(l => `<tr>
-              <td>${l.user_id !== null ? "User #" + l.user_id : "System"}</td>
+              <td>${l.user_id !== null ? i18n.t("common.user") + " #" + l.user_id : i18n.t("common.system")}</td>
               <td>${escapeHtml(l.action)}</td>
               <td>${escapeHtml(l.entity_type)} #${l.entity_id}</td>
               <td>${escapeHtml(formatDate(l.created_at))}</td>
@@ -1132,7 +1132,7 @@ const app = (() => {
     try { apps = await api.get("/admin/applications"); } catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
     ROOT.innerHTML = `
       <div style="max-width:1100px;margin:1rem auto;padding:1rem;">
-        <h2>${i18n.t("nav.applications")} (All)</h2>
+        <h2>${i18n.t("nav.allApplications")}</h2>
         <div class="table-wrap">
           <table class="table table-apps">
             <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("app.form.district")}</th><th>${i18n.t("app.form.seedType")}</th><th class="num">${i18n.t("app.form.quantity")}</th><th class="actions-col">${i18n.t("app.actions")}</th></tr></thead>
@@ -1194,7 +1194,7 @@ const app = (() => {
         } else if (formType === "register") {
           const password = fd.get("password");
           if (password !== fd.get("confirm_password")) {
-            showAlert(alertId, "error", "Passwords do not match");
+            showAlert(alertId, "error", i18n.t("auth.passwordMismatch"));
             return;
           }
           const data = await api.post("/auth/register", {

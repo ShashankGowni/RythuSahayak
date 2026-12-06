@@ -15,6 +15,9 @@ services:
         value: "true"
       - key: DEMO_PASSWORD
         value: Demo@12345
+      # SQLite needs no setup but resets on redeploy. For persistent storage,
+      # create a free Postgres (Render/Neon) and set:
+      #   DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/db
       - key: DATABASE_URL
         value: sqlite:///./rythusahayak.db
       # Demo only: lets evaluators test email/phone verification without an

@@ -250,7 +250,19 @@ RythuSahayak/
 
 ---
 
-## 9. Known limitations
+## 9. Using PostgreSQL instead of SQLite
+
+SQLite is the zero-setup default for the demo. The code is database-agnostic (SQLAlchemy); to run on PostgreSQL:
+
+```env
+DATABASE_URL=postgresql+psycopg2://user:password@host:5432/rythusahayak
+```
+
+Then run `python -m alembic upgrade head` (the `psycopg2-binary` driver is in `requirements.txt`). Free managed options: Render Postgres (free tier) or Neon (free tier). PostgreSQL gives persistent storage across redeploys and multiple workers.
+
+---
+
+## 10. Known limitations
 
 - SQLite is used for the demo; use PostgreSQL for multi-worker production.
 - The rate limiter is in-process (per worker).

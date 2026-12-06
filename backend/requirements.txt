@@ -23,3 +23,5 @@ pytesseract==0.3.13
 PyMuPDF==1.26.3
 # Free cloud LLM provider HTTP client
 httpx==0.29.0
+# PostgreSQL driver (optional; the app defaults to SQLite)
+psycopg2-binary==2.9.10

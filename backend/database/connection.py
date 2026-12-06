@@ -15,9 +15,12 @@ if DATABASE_URL.startswith("sqlite:///") and not DATABASE_URL.startswith("sqlite
     absolute_path = BASE_DIR / relative_path
     DATABASE_URL = f"sqlite:///{absolute_path}"
 
+IS_SQLITE = DATABASE_URL.startswith("sqlite")
+
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False}
+    # check_same_thread is a SQLite-only option; passing it to Postgres fails.
+    connect_args={"check_same_thread": False} if IS_SQLITE else {},
 )
 
 SessionLocal = sessionmaker(
@@ -32,6 +35,11 @@ Base = declarative_base()
 def ensure_schema() -> None:
     """Add columns that may be missing from existing (pre-migration) SQLite tables.
     Safe to run repeatedly; no-op when columns already exist."""
+    if not IS_SQLITE:
+        # PostgreSQL and other databases use Alembic migrations instead of
+        # the SQLite PRAGMA-based compatibility shim below.
+        return
+
     from models.document import Document  # noqa: F401  (ensures model registered)
 
     inspector_cols = {}
