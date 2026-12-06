@@ -1,8 +1,10 @@
-import { i18n } from "/static/i18n.js";
-import * as api from "/static/api.js";
-import { API_BASE } from "/static/api.js";
-
+// Uses the globals provided by i18n.js and api.js (loaded first as deferred scripts).
 const app = (() => {
+  // Explicit globals from i18n.js / api.js (loaded first as deferred scripts).
+  const i18n = window.i18n;
+  const api = window.api;
+  const API_BASE = window.API_BASE;
+
   const ROOT = document.getElementById("root");
   const navUser = document.getElementById("nav-user");
   const navRole = document.getElementById("nav-role");
@@ -864,7 +866,8 @@ const app = (() => {
   async function render() {
     const hash = window.location.hash || "#/login";
     const path = hash.split("?")[0];
-    const parts = path.slice(1).split("/");
+    // "#/application/5" -> ["application", "5"] (strip "#" and the optional "/")
+    const parts = path.replace(/^#\/?/, "").split("/");
     const route = parts[0];
     const id = parts[1];
 

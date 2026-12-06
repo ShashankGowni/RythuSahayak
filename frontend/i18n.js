@@ -275,4 +275,5 @@ const i18n = (() => {
   return { setLang, getLang, t };
 })();
 
-export { i18n };
+// Classic script: expose for app.js and the static nav handlers.
+window.i18n = i18n;

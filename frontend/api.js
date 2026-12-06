@@ -122,4 +122,6 @@ async function download(path) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export { API_BASE, token, setToken, get, post, patch, put, del, postForm, download };
+// Classic script: expose for app.js.
+window.API_BASE = API_BASE;
+window.api = { token, setToken, get, post, patch, put, del, postForm, download };

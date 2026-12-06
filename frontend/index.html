@@ -7,9 +7,11 @@
   <title>RythuSahayak – Farmer Subsidized Seed Distribution</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/static/style.css" />
-  <!-- app.js imports i18n.js and api.js itself; boot.js starts the app. -->
-  <script src="/static/app.js" type="module"></script>
-  <script src="/static/boot.js" type="module"></script>
+  <!-- Plain deferred scripts, in order: translations, API client, app, boot. -->
+  <script src="/static/i18n.js" defer></script>
+  <script src="/static/api.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/boot.js" defer></script>
 </head>
 <body class="bg-gray-50 min-h-screen">
   <nav class="navbar">
