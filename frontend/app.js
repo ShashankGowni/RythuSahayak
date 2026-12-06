@@ -614,7 +614,11 @@ const app = (() => {
         `;
       }
 
-      actionsHtml = `<a href="#/application/create" class="btn btn-primary">+ ${role === "FARMER" ? i18n.t("app.createApplication") : i18n.t("app.createOnBehalf")}</a>`;
+      if (role === "FARMER") {
+        actionsHtml = `<a href="#/application/create" class="btn btn-primary">+ ${i18n.t("app.createApplication")}</a>`;
+      } else if (role === "FIELD_OFFICER") {
+        actionsHtml = `<a href="#/application/create" class="btn btn-primary">+ ${i18n.t("app.createOnBehalf")}</a>`;
+      }
 
     } catch (err) {
       listHtml = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
@@ -671,10 +675,10 @@ const app = (() => {
 
   async function renderApplicationCreate() {
     if (!currentUser) { window.location.hash = "#/login"; return; }
-    const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
+    const isOfficer = currentUser.role === "FIELD_OFFICER";
     if (!isOfficer && currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
 
-    // Officers register the farmer on the spot (no picker); farmers fill their own name.
+    // The field officer registers the farmer on the spot (no picker); farmers fill their own name.
     const farmerField = isOfficer
       ? `<div class="form-field span-2">
            <label>${i18n.t("app.form.farmerName")}</label>

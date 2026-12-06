@@ -70,6 +70,21 @@ def test_officer_creates_farmer_account_without_a_picker(client, db):
     assert db.query(User).filter(User.phone_number == "+919876543210").count() == 1
 
 
+def test_only_field_officer_creates_on_behalf(client, db):
+    create_user(db, "AO", "ao@test.com", "Pass123", role="AGRICULTURE_OFFICER")
+    create_user(db, "Admin", "admin@test.com", "Admin123", role="ADMIN")
+
+    for email, password in (("ao@test.com", "Pass123"), ("admin@test.com", "Admin123")):
+        headers = _headers(client, email, password)
+        r = client.post(
+            "/api/v1/applications",
+            json=_payload(farmer_name="Walk-in Farmer", farmer_phone="9000000009"),
+            headers=headers,
+        )
+        assert r.status_code == 403, (email, r.text)
+        assert "field officer" in r.json()["detail"].lower()
+
+
 def test_officer_cannot_create_for_non_farmer(client, db):
     other = create_user(db, "AO", "ao@test.com", "Pass123", role="AGRICULTURE_OFFICER")
     create_user(db, "FO", "fo@test.com", "Pass123", role="FIELD_OFFICER")

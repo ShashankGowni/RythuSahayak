@@ -162,6 +162,12 @@ def create_application(
     farmer's behalf (assisted mode) when the farmer visits the office."""
     if current_user.role == "FARMER":
         farmer_id = current_user.id
+    elif current_user.role != "FIELD_OFFICER":
+        # The field officer is the one who meets the farmer in the field.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the field officer can create an application on a farmer's behalf",
+        )
     elif application.farmer_id is not None:
         target = db.query(User).filter(User.id == application.farmer_id).first()
         if target is None or target.role != "FARMER":
