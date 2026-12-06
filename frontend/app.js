@@ -695,7 +695,7 @@ const app = (() => {
       try {
         if (formType === "login") {
           const formData = new URLSearchParams();
-          formData.append("username", fd.get("email"));
+          formData.append("username", String(fd.get("email") || "").trim());
           formData.append("password", fd.get("password"));
           const res = await fetch(API_BASE + "/auth/login", {
             method: "POST",
