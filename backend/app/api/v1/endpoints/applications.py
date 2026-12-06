@@ -3,7 +3,6 @@ import secrets
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
 from app.core.security import hash_password
 

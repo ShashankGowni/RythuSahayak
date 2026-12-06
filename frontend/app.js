@@ -486,18 +486,6 @@ const app = (() => {
     `;
   }
 
-  function statusColor(status) {
-    const map = {
-      SUBMITTED: "#3730a3",
-      VERIFIED: "#166534",
-      APPROVED: "#92400e",
-      COMPLETED: "#1e40af",
-      RETURNED: "#9a3412",
-      REJECTED: "#991b1b",
-    };
-    return map[status] || "#6b7280";
-  }
-
   async function renderDashboard() {
     if (!currentUser) { window.location.hash = "#/login"; return; }
     const role = currentUser.role;
@@ -755,11 +743,6 @@ const app = (() => {
       role === "FIELD_OFFICER" &&
       ["SUBMITTED", "VERIFIED", "APPROVED", "RETURNED"].includes(s);
     let statusActions = "";
-
-    const reasonField = (label) => `
-      <div class="form-group mt-2">
-        <textarea id="remarks" class="form-input" placeholder="${label}" rows="2"></textarea>
-      </div>`;
 
     if (role === "FIELD_OFFICER" && s === "SUBMITTED") {
       statusActions = `
