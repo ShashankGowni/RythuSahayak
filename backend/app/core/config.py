@@ -57,7 +57,7 @@ class Settings(BaseSettings):
 
     # OpenRouter (free tier; MUST use a ":free" model only)
     OPENROUTER_API_KEY: Optional[str] = None
-    OPENROUTER_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"
+    OPENROUTER_MODEL: str = "google/gemma-4-31b-it:free"
 
     # LLM request behaviour
     LLM_TIMEOUT_SECONDS: int = 30

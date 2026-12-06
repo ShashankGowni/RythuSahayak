@@ -72,7 +72,7 @@ The backend serves both the API (under `/api/v1`) and the frontend SPA (at `/`).
 | `GROQ_API_KEY` | Groq API key (free tier) | No | – |
 | `GROQ_MODEL` | Groq model | No | llama-3.3-70b-versatile |
 | `OPENROUTER_API_KEY` | OpenRouter API key (free tier, :free models only) | No | – |
-| `OPENROUTER_MODEL` | OpenRouter model | No | meta-llama/llama-3.3-70b-instruct:free |
+| `OPENROUTER_MODEL` | OpenRouter model (must be a `:free` model) | No | google/gemma-4-31b-it:free |
 | `LLM_ENABLED` | Enable cloud LLM calls | No | true |
 | `LLM_TIMEOUT_SECONDS` | LLM request timeout | No | 30 |
 
