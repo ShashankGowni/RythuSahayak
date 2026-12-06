@@ -20,6 +20,7 @@ from app.schemas.application import (
     ApplicationStatus,
 )
 from app.schemas.audit import AuditLogOut
+from app.schemas.user import UserOut
 from models.user import User
 from models.application import Application
 from models.audit import AuditLog
@@ -78,16 +79,48 @@ def check_ownership_or_admin(
     )
 
 
+@router.get("/farmers", response_model=List[UserOut])
+def list_farmers(
+    current_user: User = Depends(require_officer),
+    db: Session = Depends(get_db),
+):
+    """Farmers an officer can create/edit applications for (assisted mode)."""
+    return (
+        db.query(User)
+        .filter(User.role == "FARMER", User.is_active.is_(True))
+        .order_by(User.full_name.asc())
+        .all()
+    )
+
+
 @router.post(
     "", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED
 )
 def create_application(
     application: ApplicationCreate,
-    current_user: User = Depends(require_farmer),
+    current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
+    """Farmers create their own applications; officers can create one on a
+    farmer's behalf (assisted mode) when the farmer visits the office."""
+    if current_user.role == "FARMER":
+        farmer_id = current_user.id
+    else:
+        if application.farmer_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="farmer_id is required when creating an application on a farmer's behalf",
+            )
+        target = db.query(User).filter(User.id == application.farmer_id).first()
+        if target is None or target.role != "FARMER":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Selected user is not a farmer",
+            )
+        farmer_id = target.id
+
     new_application = Application(
-        farmer_id=current_user.id,
+        farmer_id=farmer_id,
         farmer_name=application.farmer_name,
         village=application.village,
         district=application.district,
@@ -168,7 +201,7 @@ def get_application(
 def update_application(
     application_id: int,
     application_data: ApplicationUpdate,
-    current_user: User = Depends(require_farmer),
+    current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     application = (
@@ -179,7 +212,8 @@ def update_application(
             status_code=status.HTTP_404_NOT_FOUND, detail="Application not found"
         )
 
-    if application.farmer_id != current_user.id:
+    # Farmers may only edit their own; officers may correct any application.
+    if current_user.role == "FARMER" and application.farmer_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to update this application",

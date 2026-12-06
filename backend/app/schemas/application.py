@@ -19,6 +19,8 @@ class ApplicationCreate(BaseModel):
     district: str
     seed_type: str
     quantity: int = Field(gt=0)
+    # Only honoured when an officer creates the application on a farmer's behalf.
+    farmer_id: Optional[int] = None
 
 
 class ApplicationUpdate(BaseModel):

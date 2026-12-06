@@ -562,9 +562,7 @@ const app = (() => {
         `;
       }
 
-      if (role === "FARMER") {
-        actionsHtml = `<a href="#/application/create" class="btn btn-primary">${i18n.t("app.createApplication")}</a>`;
-      }
+      actionsHtml = `<a href="#/application/create" class="btn btn-primary">+ ${role === "FARMER" ? i18n.t("app.createApplication") : i18n.t("app.createOnBehalf")}</a>`;
 
     } catch (err) {
       listHtml = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
@@ -620,15 +618,38 @@ const app = (() => {
   }
 
   async function renderApplicationCreate() {
-    if (currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+    if (!currentUser) { window.location.hash = "#/login"; return; }
+    const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
+    if (!isOfficer && currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+
+    let farmers = [];
+    if (isOfficer) {
+      try { farmers = await api.get("/applications/farmers"); }
+      catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
+    }
+    const firstFarmer = farmers[0];
+    const farmerField = isOfficer
+      ? `<div class="form-group">
+           <label>${i18n.t("app.form.farmerName")}</label>
+           <select name="farmer_id" id="farmer-select" class="form-input" required>
+             ${farmers.map(f => `<option value="${f.id}" data-name="${escapeHtml(f.full_name)}">${escapeHtml(f.full_name)} (${escapeHtml(f.email)})</option>`).join("")}
+           </select>
+           <p class="file-upload-hint">${i18n.t("app.assistedMode")}</p>
+         </div>`
+      : `<div class="form-group">
+           <label>${i18n.t("app.form.farmerName")}</label>
+           <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(currentUser.full_name)}" required />
+         </div>`;
+
     ROOT.innerHTML = `
       <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
         <h2>${i18n.t("app.createApplication")}</h2>
         <div id="app-create-alert"></div>
         <form id="app-create-form" data-form="app-create">
-          <div class="form-group">
-            <label>${i18n.t("app.form.farmerName")}</label>
-            <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(currentUser.full_name)}" required />
+          ${farmerField}
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.farmerName")} (${i18n.t("app.form.asPrinted")})</label>
+            <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(firstFarmer ? firstFarmer.full_name : currentUser.full_name)}" required />
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("app.form.village")}</label>
@@ -832,7 +853,10 @@ const app = (() => {
         <div class="card mt-2">
           <div class="section-head">
             <h3>${i18n.t("nav.documents")}</h3>
-            ${officerCanUpload ? `<a class="btn btn-sm btn-outline" href="#/documents/${appData.id}">${i18n.t("app.documents.upload")}</a>` : ""}
+            ${officerCanUpload ? `<span class="flex gap-2">
+              <a class="btn btn-sm btn-outline" href="#/documents/${appData.id}">${i18n.t("app.documents.upload")}</a>
+              <a class="btn btn-sm btn-outline" href="#/application/edit/${appData.id}">${i18n.t("app.editDetails")}</a>
+            </span>` : ""}
           </div>
           ${docs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th><th>AI</th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
         </div>
@@ -847,16 +871,22 @@ const app = (() => {
   }
 
   async function renderApplicationEdit(id) {
-    if (!currentUser || currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+    if (!currentUser) { window.location.hash = "#/login"; return; }
+    const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
+    if (!isOfficer && currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
     let appData;
     try { appData = await api.get("/applications/" + id); } catch (err) { window.location.hash = "#/dashboard"; return; }
-    if (appData.farmer_id !== currentUser.id || !["SUBMITTED", "RETURNED"].includes(appData.status)) {
+    if (!isOfficer && appData.farmer_id !== currentUser.id) {
       window.location.hash = "#/dashboard"; return;
+    }
+    if (!["SUBMITTED", "RETURNED"].includes(appData.status)) {
+      window.location.hash = "#/application/" + id; return;
     }
     ROOT.innerHTML = `
       <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
-        <h2>${i18n.t("app.editAndResubmit")}</h2>
+        <h2>${i18n.t("app.editDetails")}</h2>
         <div id="app-edit-alert"></div>
+        ${isOfficer ? `<div class="alert alert-warn">${i18n.t("app.officerEditing")}</div>` : ""}
         ${appData.return_reason ? `<div class="alert alert-error">${i18n.t("app.returnReason")}: ${escapeHtml(appData.return_reason)}</div>` : ""}
         <form id="app-edit-form" data-form="app-edit" data-app-id="${id}">
           <div class="form-group">
@@ -881,7 +911,7 @@ const app = (() => {
           </div>
           <div class="form-group mt-2 flex gap-2">
             <button type="submit" class="btn btn-primary">${i18n.t("common.save")}</button>
-            <button type="button" class="btn btn-outline" data-action="resubmit" data-app-id="${id}">${i18n.t("app.resubmit")}</button>
+            ${!isOfficer ? `<button type="button" class="btn btn-outline" data-action="resubmit" data-app-id="${id}">${i18n.t("app.resubmit")}</button>` : ""}
           </div>
         </form>
         <p class="mt-2 text-center"><a href="#/application/${id}">${i18n.t("common.back")}</a></p>
@@ -1144,13 +1174,15 @@ const app = (() => {
           showAlert(alertId, "success", data.message);
           setTimeout(() => render(), 1200);
         } else if (formType === "app-create") {
-          await api.post("/applications", {
+          const payload = {
             farmer_name: fd.get("farmer_name"),
             village: fd.get("village"),
             district: fd.get("district"),
             seed_type: fd.get("seed_type"),
             quantity: parseInt(fd.get("quantity"), 10),
-          });
+          };
+          if (fd.get("farmer_id")) payload.farmer_id = parseInt(fd.get("farmer_id"), 10);
+          await api.post("/applications", payload);
           showAlert(alertId, "success", i18n.t("common.success"));
           setTimeout(() => { window.location.hash = "#/dashboard"; }, 1000);
         } else if (formType === "app-edit") {
@@ -1299,6 +1331,12 @@ const app = (() => {
 
     // Select-based actions must listen for "change", not "click".
     ROOT.addEventListener("change", async (e) => {
+      if (e.target.id === "farmer-select") {
+        const nameInput = document.querySelector('#app-create-form input[name="farmer_name"]');
+        const option = e.target.options[e.target.selectedIndex];
+        if (nameInput && option) nameInput.value = option.dataset.name || "";
+        return;
+      }
       const select = e.target.closest('select[data-action="change-role"]');
       if (!select) return;
       try {
