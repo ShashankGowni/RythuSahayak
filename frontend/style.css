@@ -119,6 +119,11 @@ body {
 .timeline-label { font-weight: 600; font-size: 0.85rem; }
 .timeline-role { font-size: 0.72rem; color: #6b7280; }
 
+/* ---------- Auth pages ---------- */
+.auth-card { max-width: 440px; margin: 2rem auto; padding: 1.5rem; }
+.auth-card h2 { margin-bottom: 0.5rem; }
+.auth-card .muted { margin-bottom: 0.75rem; }
+
 /* ---------- AI advisory output ---------- */
 .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .ai-chip { font-size: 0.72rem; background: #eef2ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 0.15rem 0.5rem; border-radius: 9999px; }

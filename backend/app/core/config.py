@@ -16,6 +16,32 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
+    # Authentication hardening
+    FRONTEND_BASE_URL: str = "http://localhost:8000"
+    REQUIRE_EMAIL_VERIFICATION: bool = False
+    REQUIRE_PHONE_VERIFICATION: bool = False
+    EMAIL_TOKEN_EXPIRE_MINUTES: int = 60
+    RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    PHONE_OTP_EXPIRE_MINUTES: int = 10
+    MAX_LOGIN_ATTEMPTS: int = 5
+    LOGIN_LOCKOUT_MINUTES: int = 15
+    # Demo only: returns verification/reset tokens and phone OTPs in API
+    # responses so evaluators can test without an email/SMS provider.
+    DEMO_MODE: bool = False
+
+    # Email delivery (optional). Without SMTP, emails are logged locally.
+    SMTP_HOST: Optional[str] = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    SMTP_FROM_EMAIL: str = "no-reply@rythusahayak.gov.in"
+    SMTP_USE_TLS: bool = True
+
+    # SMS delivery (optional Twilio). Without it, OTPs are logged locally.
+    TWILIO_ACCOUNT_SID: Optional[str] = None
+    TWILIO_AUTH_TOKEN: Optional[str] = None
+    TWILIO_FROM_NUMBER: Optional[str] = None
+
     # Database
     DATABASE_URL: str = "sqlite:///./rythusahayak.db"
 

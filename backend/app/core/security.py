@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -7,6 +9,21 @@ from jose import JWTError, jwt
 from app.core.config import settings
 
 password_hash = PasswordHash.recommended()
+
+
+def generate_secure_token(nbytes: int = 32) -> str:
+    """URL-safe token for email verification / password reset links."""
+    return secrets.token_urlsafe(nbytes)
+
+
+def hash_secure_token(token: str) -> str:
+    """Only the hash is stored; the raw token lives in the email link."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def generate_otp() -> str:
+    """Six-digit numeric one-time code for phone verification."""
+    return f"{secrets.randbelow(1_000_000):06d}"
 
 
 def hash_password(password: str) -> str:

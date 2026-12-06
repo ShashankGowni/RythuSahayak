@@ -58,4 +58,43 @@ def ensure_schema() -> None:
         app_cols = inspector_cols.get("applications", set())
         if "return_reason" not in app_cols:
             conn.execute(text("ALTER TABLE applications ADD COLUMN return_reason TEXT"))
+
+        # users: authentication/identity fields
+        user_cols = inspector_cols.get("users", set())
+        if "email_verified" not in user_cols:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN DEFAULT 0")
+            )
+            # Grandfather existing accounts as verified; only new accounts start unverified.
+            conn.execute(text("UPDATE users SET email_verified = 1"))
+        if "phone_number" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN phone_number VARCHAR"))
+        if "phone_verified" not in user_cols:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN phone_verified BOOLEAN DEFAULT 0")
+            )
+        if "verification_token_hash" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN verification_token_hash VARCHAR"))
+        if "verification_expires_at" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN verification_expires_at DATETIME"))
+        if "reset_token_hash" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN reset_token_hash VARCHAR"))
+        if "reset_expires_at" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN reset_expires_at DATETIME"))
+        if "phone_otp_hash" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN phone_otp_hash VARCHAR"))
+        if "phone_otp_expires_at" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN phone_otp_expires_at DATETIME"))
+        if "failed_login_attempts" not in user_cols:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN failed_login_attempts INTEGER DEFAULT 0")
+            )
+        if "locked_until" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN locked_until DATETIME"))
+        if "token_version" not in user_cols:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN token_version INTEGER DEFAULT 0")
+            )
+        if "last_login_at" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN last_login_at DATETIME"))
         conn.commit()

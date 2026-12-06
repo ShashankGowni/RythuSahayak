@@ -53,6 +53,7 @@ def seed_demo_data() -> dict:
                     hashed_password=hash_password(settings.DEMO_PASSWORD),
                     role=role,
                     is_active=True,
+                    email_verified=True,
                 )
                 db.add(user)
                 db.commit()

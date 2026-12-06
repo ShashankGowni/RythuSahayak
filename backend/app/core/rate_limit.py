@@ -10,6 +10,10 @@ _RATE_LIMITS = {
     "/api/v1/auth/login": {"max": 5, "window": 60},
     "/api/v1/auth/register": {"max": 10, "window": 60},
     "/api/v1/auth/refresh": {"max": 20, "window": 60},
+    "/api/v1/auth/forgot-password": {"max": 5, "window": 60},
+    "/api/v1/auth/reset-password": {"max": 10, "window": 60},
+    "/api/v1/auth/verify-email": {"max": 10, "window": 60},
+    "/api/v1/auth/me/phone": {"max": 5, "window": 60},
     "default": {"max": 100, "window": 60},
 }
 

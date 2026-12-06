@@ -107,7 +107,21 @@ AI is used in exactly two places, and **the human always decides**. Nothing is a
 
 ---
 
-## 5. Main technical decisions
+## 5. Authentication & identity
+
+- **JWT** access + refresh tokens; Argon2 password hashing.
+- **Login lockout**: 5 failed attempts locks the account for 15 minutes (configurable).
+- **Session revocation**: a password reset bumps a token version, invalidating old tokens.
+- **Email verification**: token links, hashed at rest, with expiry. Toggle enforcement with `REQUIRE_EMAIL_VERIFICATION`.
+- **Password reset**: single-use, expiring links; generic response so emails cannot be enumerated.
+- **Phone verification**: 6-digit OTP, hashed at rest, 10-minute expiry. Toggle enforcement with `REQUIRE_PHONE_VERIFICATION`.
+- **Role-based access control** plus resource ownership checks.
+
+Email and SMS are optional and free by default: without SMTP/Twilio the messages are logged to the console. With `DEMO_MODE=true`, the API also returns the verification link and OTP so an evaluator can test the flow end to end without providers.
+
+---
+
+## 6. Main technical decisions
 
 | Decision | Choice | Reason |
 |---|---|---|
@@ -126,7 +140,7 @@ AI is used in exactly two places, and **the human always decides**. Nothing is a
 
 ---
 
-## 6. Run it locally
+## 7. Run it locally
 
 ### Requirements
 - Python 3.12+
@@ -195,7 +209,7 @@ A `Dockerfile` and `render.yaml` are included. On Render: create a **Blueprint**
 
 ---
 
-## 7. Project structure
+## 8. Project structure
 
 ```
 RythuSahayak/
@@ -219,11 +233,11 @@ RythuSahayak/
 
 ---
 
-## 8. Known limitations
+## 9. Known limitations
 
 - SQLite is used for the demo; use PostgreSQL for multi-worker production.
 - The rate limiter is in-process (per worker).
 - JWT is stored in `localStorage` (standard SPA trade-off; CSP is enabled).
 - OCR of scanned images needs the Tesseract binary; PDF text extraction works without it.
 - AI advice depends on a free-tier quota; the app degrades gracefully.
-- Refresh-token reuse detection is not implemented.
+- No MFA yet; email/SMS providers are optional (console logging by default).

@@ -172,6 +172,7 @@ def seed_admin():
                 hashed_password=hash_password(admin_password),
                 role="ADMIN",
                 is_active=True,
+                email_verified=True,
             )
             db.add(admin_user)
             db.commit()

@@ -27,13 +27,14 @@ async def get_current_user(
             raise credentials_exception
         user_id: Optional[int] = payload.get("sub")
         token_type: Optional[str] = payload.get("type")
+        token_version: int = payload.get("ver", 0)
         if user_id is None or token_type != "access":
             raise credentials_exception
     except JWTError:
         raise credentials_exception
 
     user = db.query(User).filter(User.id == user_id).first()
-    if user is None:
+    if user is None or token_version != (user.token_version or 0):
         raise credentials_exception
     return user
 

@@ -25,6 +25,9 @@ class UserOut(BaseModel):
     email: str
     role: str
     is_active: bool
+    email_verified: bool = False
+    phone_number: Optional[str] = None
+    phone_verified: bool = False
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
