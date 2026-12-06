@@ -87,6 +87,17 @@ const app = (() => {
       ...opts,
     });
 
+  function passwordInput(name, extra = "") {
+    return `<div class="password-wrap">
+      <input type="password" name="${name}" class="form-input" ${extra} required />
+      <button type="button" class="password-toggle" data-action="toggle-password"
+        aria-label="${i18n.t("common.showPassword")}" title="${i18n.t("common.showPassword")}">
+        <svg class="eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a20.8 20.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a20.8 20.8 0 0 1-3.16 4.19"/><path d="m1 1 22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>
+      </button>
+    </div>`;
+  }
+
   function formatDate(value) {
     if (!value) return "";
     const d = new Date(value);
@@ -249,7 +260,7 @@ const app = (() => {
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("login.password")}</label>
-            <input type="password" name="password" class="form-input" required />
+            ${passwordInput("password")}
           </div>
           <div class="form-group mt-2">
             <button type="submit" class="btn btn-primary w-full">${i18n.t("login.submit")}</button>
@@ -298,12 +309,12 @@ const app = (() => {
         <form data-form="reset-password" data-token="${escapeHtml(token)}">
           <div class="form-group">
             <label>${i18n.t("auth.newPassword")}</label>
-            <input type="password" name="new_password" class="form-input" required />
+            ${passwordInput("new_password")}
             <p class="file-upload-hint">${i18n.t("auth.passwordHint")}</p>
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("register.confirmPassword")}</label>
-            <input type="password" name="confirm_password" class="form-input" required />
+            ${passwordInput("confirm_password")}
           </div>
           <div class="form-group mt-2">
             <button type="submit" class="btn btn-primary w-full">${i18n.t("auth.resetPassword")}</button>
@@ -463,12 +474,12 @@ const app = (() => {
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("login.password")}</label>
-            <input type="password" name="password" class="form-input" required />
+            ${passwordInput("password")}
             <p class="file-upload-hint">${i18n.t("auth.passwordHint")}</p>
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("register.confirmPassword")}</label>
-            <input type="password" name="confirm_password" class="form-input" required />
+            ${passwordInput("confirm_password")}
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("register.phone")}</label>
@@ -1297,6 +1308,19 @@ const app = (() => {
       const btn = e.target.closest("[data-action]");
       if (!btn) return;
       const action = btn.dataset.action;
+
+      if (action === "toggle-password") {
+        const wrap = btn.closest(".password-wrap");
+        const input = wrap ? wrap.querySelector("input") : null;
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.classList.toggle("active", show);
+        const label = i18n.t(show ? "common.hidePassword" : "common.showPassword");
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+        return;
+      }
 
       if (action === "verify-register-phone") {
         const otpEl = document.getElementById("register-otp");
