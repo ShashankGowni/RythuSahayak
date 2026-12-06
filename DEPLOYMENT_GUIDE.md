@@ -68,7 +68,7 @@ The backend serves both the API (under `/api/v1`) and the frontend SPA (at `/`).
 | `LLM_PRIMARY_PROVIDER` | Free LLM provider: gemini/groq/openrouter/none | No | gemini |
 | `LLM_SECONDARY_PROVIDER` | Secondary free provider | No | none |
 | `GEMINI_API_KEY` | Google Gemini API key (free tier) | No | – |
-| `GEMINI_MODEL` | Gemini model | No | gemini-2.0-flash |
+| `GEMINI_MODEL` | Gemini model | No | gemini-flash-latest |
 | `GROQ_API_KEY` | Groq API key (free tier) | No | – |
 | `GROQ_MODEL` | Groq model | No | llama-3.3-70b-versatile |
 | `OPENROUTER_API_KEY` | OpenRouter API key (free tier, :free models only) | No | – |

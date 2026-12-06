@@ -49,7 +49,7 @@ class Settings(BaseSettings):
 
     # Google Gemini (free tier; https://aistudio.google.com/apikey)
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-flash-latest"
 
     # Groq (free tier; https://console.groq.com/keys)
     GROQ_API_KEY: Optional[str] = None
