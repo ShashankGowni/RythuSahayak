@@ -20,33 +20,33 @@
     </div>
     <div class="links hidden md:flex gap-3">
       <div id="nav-guest" class="flex items-center gap-2">
-        <a href="#/login" class="btn btn-outline btn-sm">Login</a>
-        <a href="#/register" class="btn btn-outline btn-sm">Register</a>
+        <a href="#/login" class="btn btn-outline btn-sm" data-i18n="nav.login">Login</a>
+        <a href="#/register" class="btn btn-outline btn-sm" data-i18n="nav.register">Register</a>
       </div>
-      <a href="#/dashboard" class="btn btn-outline btn-sm">Dashboard</a>
-      <a href="#/applications" class="btn btn-outline btn-sm hidden" id="nav-apps-link">Applications</a>
-      <a href="#/profile" class="btn btn-outline btn-sm hidden" id="nav-profile-link">Profile</a>
+      <a href="#/dashboard" class="btn btn-outline btn-sm" data-i18n="nav.dashboard">Dashboard</a>
+      <a href="#/applications" class="btn btn-outline btn-sm hidden" id="nav-apps-link" data-i18n="nav.applications">Applications</a>
+      <a href="#/profile" class="btn btn-outline btn-sm hidden" id="nav-profile-link" data-i18n="nav.profile">Profile</a>
       <div class="dropdown hidden" id="admin-dropdown">
-        <button class="btn btn-outline btn-sm" data-action="toggle-admin-dropdown">Admin ▾</button>
+        <button class="btn btn-outline btn-sm" data-action="toggle-admin-dropdown"><span data-i18n="nav.admin">Admin</span> ▾</button>
         <div class="dropdown-menu">
-          <a href="#/admin/users" class="dropdown-item">User Management</a>
-          <a href="#/admin/audit" class="dropdown-item">Audit Logs</a>
-          <a href="#/admin/applications" class="dropdown-item">All Applications</a>
+          <a href="#/admin/users" class="dropdown-item" data-i18n="admin.users.title">User Management</a>
+          <a href="#/admin/audit" class="dropdown-item" data-i18n="admin.audit.title">Audit Logs</a>
+          <a href="#/admin/applications" class="dropdown-item" data-i18n="nav.allApplications">All Applications</a>
         </div>
       </div>
       <div class="lang-toggle" id="lang-toggle">
-        <span style="font-size:0.75rem;color:#6b7280;">Lang</span>
+        <span style="font-size:0.75rem;color:#6b7280;" data-i18n="common.lang">Lang</span>
         <button id="lang-en" data-action="set-lang" data-lang="en">EN</button>
         <button id="lang-te" data-action="set-lang" data-lang="te">TE</button>
       </div>
       <span id="nav-user" class="ml-2 font-medium text-gray-700 hidden"></span>
       <span id="nav-role" class="ml-2 hidden"></span>
-      <a href="#/" data-action="logout" class="btn btn-danger btn-sm hidden" id="nav-logout">Logout</a>
+      <a href="#/" data-action="logout" class="btn btn-danger btn-sm hidden" id="nav-logout" data-i18n="nav.logout">Logout</a>
     </div>
     <div class="md:hidden flex items-center gap-2">
-      <a href="#/dashboard" id="nav-dashboard-mobile" class="btn btn-outline btn-sm hidden">Dashboard</a>
-      <button id="nav-login" class="btn btn-outline btn-sm" data-action="nav-login">Login</button>
-      <button id="nav-logout-mobile" class="btn btn-outline btn-sm hidden" data-action="logout">Logout</button>
+      <a href="#/dashboard" id="nav-dashboard-mobile" class="btn btn-outline btn-sm hidden" data-i18n="nav.dashboard">Dashboard</a>
+      <button id="nav-login" class="btn btn-outline btn-sm" data-action="nav-login" data-i18n="nav.login">Login</button>
+      <button id="nav-logout-mobile" class="btn btn-outline btn-sm hidden" data-action="logout" data-i18n="nav.logout">Logout</button>
       <button id="lang-toggle-mobile" class="btn btn-outline btn-sm" data-action="toggle-lang">EN/TE</button>
     </div>
   </nav>

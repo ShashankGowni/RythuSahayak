@@ -939,10 +939,10 @@ const app = (() => {
           <div class="form-group">
             <label>${i18n.t("app.documents.documentType")}</label>
             <select name="document_type" class="form-input" required>
-              <option value="Land Record">Land Record</option>
-              <option value="Identity Proof">Identity Proof</option>
-              <option value="Income Certificate">Income Certificate</option>
-              <option value="Other">Other</option>
+              <option value="Land Record">${i18n.t("docType.landRecord")}</option>
+              <option value="Identity Proof">${i18n.t("docType.identity")}</option>
+              <option value="Income Certificate">${i18n.t("docType.income")}</option>
+              <option value="Other">${i18n.t("docType.other")}</option>
             </select>
           </div>
           <div class="form-group mt-2">
@@ -1375,7 +1375,14 @@ const app = (() => {
 
   // ---------- Router ----------
 
+  function applyStaticI18n() {
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = i18n.t(el.dataset.i18n);
+    });
+  }
+
   async function render() {
+    applyStaticI18n();
     const hash = window.location.hash || "#/login";
     const path = hash.split("?")[0];
     // "#/application/5" -> ["application", "5"] (strip "#" and the optional "/")
