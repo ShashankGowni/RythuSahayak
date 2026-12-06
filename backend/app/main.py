@@ -97,6 +97,18 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+# Always revalidate the SPA shell and its JS, so a stale cached module can never
+# leave the page half-broken after a deploy or edit.
+@app.middleware("http")
+async def frontend_no_cache(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 # Global exception handler (does not intercept HTTPException / validation errors)
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
