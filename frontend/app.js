@@ -391,43 +391,59 @@ const app = (() => {
     let listHtml = "";
     let actionsHtml = "";
     let priorityHtml = "";
+    let attentionBanner = "";
+    let filteredCount = 0;
 
     try {
       const dash = await api.get("/dashboard");
       const c = dash.counts || {};
 
+      const kpi = (labelKey, value, accent) => `
+        <div class="kpi ${accent}">
+          <span class="kpi-dot"></span>
+          <div class="kpi-body">
+            <div class="kpi-value">${value || 0}</div>
+            <div class="kpi-label">${i18n.t(labelKey)}</div>
+          </div>
+        </div>`;
+
       statsHtml = `
-        <div class="stat-grid">
-          <div class="stat-card"><div class="stat-label">${i18n.t("dashboard.totalApplications")}</div><div class="stat-value">${c.total || 0}</div></div>
-          <div class="stat-card accent-indigo"><div class="stat-label">${i18n.t("dashboard.pendingVerification")}</div><div class="stat-value">${c.submitted || 0}</div></div>
-          <div class="stat-card accent-green"><div class="stat-label">${i18n.t("dashboard.pendingApproval")}</div><div class="stat-value">${c.verified || 0}</div></div>
-          <div class="stat-card accent-amber"><div class="stat-label">${i18n.t("dashboard.pendingDistribution")}</div><div class="stat-value">${c.approved || 0}</div></div>
-          <div class="stat-card accent-orange"><div class="stat-label">${i18n.t("dashboard.returned")}</div><div class="stat-value">${c.returned || 0}</div></div>
-          <div class="stat-card accent-blue"><div class="stat-label">${i18n.t("dashboard.completed")}</div><div class="stat-value">${c.completed || 0}</div></div>
-          <div class="stat-card accent-red"><div class="stat-label">${i18n.t("dashboard.rejected")}</div><div class="stat-value">${c.rejected || 0}</div></div>
+        <div class="kpi-row">
+          ${kpi("dashboard.totalApplications", c.total, "kpi-gray")}
+          ${kpi("dashboard.pendingVerification", c.submitted, "kpi-indigo")}
+          ${kpi("dashboard.pendingApproval", c.verified, "kpi-green")}
+          ${kpi("dashboard.pendingDistribution", c.approved, "kpi-amber")}
+          ${kpi("dashboard.returned", c.returned, "kpi-orange")}
+          ${kpi("dashboard.completed", c.completed, "kpi-blue")}
+          ${kpi("dashboard.rejected", c.rejected, "kpi-red")}
         </div>
       `;
+
+      const actionableCount = dash.requires_attention || 0;
+      if (actionableCount > 0) {
+        attentionBanner = `
+          <div class="attention-banner">
+            <div><strong>${actionableCount}</strong> ${i18n.t("dashboard.needActionNow")}</div>
+            <a href="#priority-queue" class="btn btn-sm btn-primary">${i18n.t("dashboard.reviewNow")}</a>
+          </div>`;
+      }
 
       const apps = await api.get("/applications", { limit: 100 });
       let filtered = apps;
       if (role === "FARMER") filtered = apps.filter(a => a.farmer_id === currentUser.id);
+      filteredCount = filtered.length;
 
       const rows = filtered.map(a => {
-        let actionButtons = "";
-        if (role === "FIELD_OFFICER" && a.status === "SUBMITTED") {
-          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-primary">${i18n.t("common.view")}</a>`;
-        } else if (role === "AGRICULTURE_OFFICER" && a.status === "VERIFIED") {
-          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-primary">${i18n.t("common.view")}</a>`;
-        } else if (role === "ADMIN" && a.status === "APPROVED") {
-          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-primary">${i18n.t("common.view")}</a>`;
-        } else if (role === "FARMER" && (a.status === "SUBMITTED" || a.status === "RETURNED")) {
-          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-outline">${i18n.t("common.view")}</a>`;
-        } else {
-          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-outline">${i18n.t("common.view")}</a>`;
-        }
+        const canAct =
+          (role === "FIELD_OFFICER" && a.status === "SUBMITTED") ||
+          (role === "AGRICULTURE_OFFICER" && a.status === "VERIFIED") ||
+          (role === "ADMIN" && a.status === "APPROVED") ||
+          (role === "FARMER" && a.status === "RETURNED");
+        const actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm ${canAct ? "btn-primary" : "btn-outline"}">${canAct ? i18n.t("common.act") : i18n.t("common.view")}</a>`;
+        const searchText = `${a.farmer_name} ${a.village} ${a.district} ${a.seed_type} ${a.status}`.toLowerCase();
 
-        return `<tr>
-          <td>${escapeHtml(a.farmer_name)}</td>
+        return `<tr data-status="${a.status}" data-search="${escapeHtml(searchText)}">
+          <td><a href="#/application/${a.id}" class="strong-link">${escapeHtml(a.farmer_name)}</a></td>
           <td>${escapeHtml(a.village)}, ${escapeHtml(a.district)}</td>
           <td>${escapeHtml(a.seed_type)}</td>
           <td>${a.quantity}</td>
@@ -441,7 +457,7 @@ const app = (() => {
       } else {
         listHtml = `
           <div class="table-wrap">
-            <table class="table">
+            <table class="table" id="app-table">
               <thead><tr>
                 <th>${i18n.t("app.form.farmerName")}</th>
                 <th>${i18n.t("common.location")}</th>
@@ -459,21 +475,26 @@ const app = (() => {
       const prio = dash.priority_applications || [];
       if (prio.length) {
         priorityHtml = `
-          <div class="card mt-2" style="padding:1rem;">
-            <h3 style="font-size:1rem;margin-bottom:0.5rem;">${i18n.t("dashboard.priority")}</h3>
-            <p class="file-upload-hint" style="margin-bottom:0.5rem;">${i18n.t("dashboard.priorityHint")}</p>
-            <div class="table-wrap">
-              <table class="table">
-                <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("dashboard.reason")}</th><th>${i18n.t("dashboard.age")}</th></tr></thead>
-                <tbody>
-                  ${prio.map(p => `<tr>
-                    <td><a href="#/application/${p.id}">${escapeHtml(p.farmer_name)}</a>${p.needs_my_action ? ` <span class="badge badge-returned">${i18n.t("dashboard.needsAction")}</span>` : ""}</td>
-                    <td>${badgeFor(p.status)}</td>
-                    <td>${escapeHtml(priorityReason(p.status))}</td>
-                    <td>${p.age_days}</td>
-                  </tr>`).join("")}
-                </tbody>
-              </table>
+          <div class="card mt-2" id="priority-queue">
+            <div class="section-head">
+              <h3>${i18n.t("dashboard.priority")}</h3>
+              <span class="muted">${i18n.t("dashboard.priorityHint")}</span>
+            </div>
+            <div class="task-list">
+              ${prio.map(p => `
+                <a class="task ${p.needs_my_action ? "task-urgent" : ""}" href="#/application/${p.id}">
+                  <span class="task-bar"></span>
+                  <span class="task-main">
+                    <span class="task-title">${escapeHtml(p.farmer_name)}</span>
+                    <span class="task-sub">${escapeHtml(priorityReason(p.status))}</span>
+                  </span>
+                  <span class="task-meta">
+                    ${p.needs_my_action ? `<span class="badge badge-returned">${i18n.t("dashboard.needsAction")}</span>` : ""}
+                    ${badgeFor(p.status)}
+                    <span class="age-chip">${p.age_days} ${i18n.t("dashboard.days")}</span>
+                    <span class="task-arrow">›</span>
+                  </span>
+                </a>`).join("")}
             </div>
           </div>
         `;
@@ -487,21 +508,53 @@ const app = (() => {
       listHtml = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
     }
 
+    const statusFilters = ["all", "SUBMITTED", "VERIFIED", "APPROVED", "RETURNED", "COMPLETED", "REJECTED"];
+
     ROOT.innerHTML = `
-      <div style="max-width:1100px;margin:0 auto;padding:1rem;">
-        <div class="flex items-center gap-2 mb-3">
-          <h2>${i18n.t("dashboard.welcome")}, ${escapeHtml(currentUser.full_name)}</h2>
-          <span class="role-chip">${i18n.t("role." + role)}</span>
-        </div>
+      <div class="dash">
+        <header class="dash-head">
+          <div>
+            <div class="muted">${i18n.t("dashboard.welcome")}</div>
+            <h1>${escapeHtml(currentUser.full_name)}</h1>
+            <div class="dash-sub"><span class="role-chip">${i18n.t("role." + role)}</span></div>
+          </div>
+          <div class="dash-actions">${actionsHtml}</div>
+        </header>
+
+        ${attentionBanner}
         ${statsHtml}
-        <div class="mt-2">${actionsHtml}</div>
         ${priorityHtml}
-        <div class="card mt-2" style="padding:1rem;">
-          <h3 style="font-size:1rem;margin-bottom:0.5rem;">${i18n.t("nav.applications")}</h3>
+
+        <div class="card mt-2">
+          <div class="section-head">
+            <h3>${i18n.t("nav.applications")}</h3>
+            <span class="muted">${filteredCount}</span>
+          </div>
+          ${filteredCount ? `
+            <div class="filter-bar">
+              <input id="app-search" class="form-input search-input" placeholder="${i18n.t("dashboard.search")}" />
+              <div class="chips">
+                ${statusFilters.map((s, i) => `<button class="chip ${i === 0 ? "active" : ""}" data-filter="${s}">${s === "all" ? i18n.t("dashboard.all") : i18n.t("status." + s)}</button>`).join("")}
+              </div>
+            </div>` : ""}
           ${listHtml}
         </div>
       </div>
     `;
+  }
+
+  function applyAppFilters() {
+    const table = document.getElementById("app-table");
+    if (!table || !table.querySelectorAll) return;
+    const searchEl = document.getElementById("app-search");
+    const search = ((searchEl && searchEl.value) || "").toLowerCase().trim();
+    const activeChip = document.querySelector ? document.querySelector(".chip.active") : null;
+    const filter = activeChip ? activeChip.dataset.filter : "all";
+    table.querySelectorAll("tbody tr").forEach((row) => {
+      const matchesFilter = filter === "all" || row.dataset.status === filter;
+      const matchesSearch = !search || (row.dataset.search || "").includes(search);
+      row.style.display = matchesFilter && matchesSearch ? "" : "none";
+    });
   }
 
   async function renderApplicationCreate() {
@@ -1097,6 +1150,17 @@ const app = (() => {
       } catch (err) {
         alert(err.message || i18n.t("common.error"));
       }
+    });
+
+    // Dashboard: status chips + live search.
+    ROOT.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-filter]");
+      if (!chip) return;
+      document.querySelectorAll("[data-filter]").forEach((c) => c.classList.toggle("active", c === chip));
+      applyAppFilters();
+    });
+    ROOT.addEventListener("input", (e) => {
+      if (e.target.id === "app-search") applyAppFilters();
     });
 
     // Static navigation elements live outside ROOT.
