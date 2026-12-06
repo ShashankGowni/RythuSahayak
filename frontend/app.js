@@ -784,9 +784,13 @@ const app = (() => {
 
     const docRows = docs.map(d => {
       const ai = d.ai_status
-        ? `<div class="ai-note">${i18n.t("ai.advisory")}: ${escapeHtml(d.ai_status)} (${d.ai_confidence !== null ? d.ai_confidence + "%" : "n/a"})${
-            d.ai_remarks ? `<br/>${escapeHtml(d.ai_remarks)}` : ""
-          }</div>`
+        ? `<details class="ai-details">
+             <summary>
+               <span class="badge ${d.ai_status === "PROCESSED" ? "badge-verified" : "badge-returned"}">${escapeHtml(d.ai_status)}</span>
+               <span class="muted">${d.ai_confidence !== null ? d.ai_confidence + "%" : "n/a"} &middot; ${i18n.t("ai.advisory")}</span>
+             </summary>
+             <div class="ai-output">${renderMarkdown(d.ai_remarks || "")}</div>
+           </details>`
         : "";
       return `<tr>
         <td>${escapeHtml(d.original_filename)}</td>

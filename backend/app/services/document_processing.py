@@ -165,7 +165,10 @@ class DocumentProcessingService:
         if ai_source == "none":
             summary = "AI unavailable; " + summary
 
-        remarks = "; ".join([summary] + findings) if findings else summary
+        # Readable multi-paragraph text (rendered as Markdown in the UI).
+        remarks = summary
+        if findings:
+            remarks += "\n\n" + "\n\n".join(findings)
 
         document.ai_status = ai_status
         document.ai_confidence = confidence
@@ -238,7 +241,10 @@ class DocumentProcessingService:
             logger.info("LLM unavailable for document %s: %s", document.id, exc)
             return None
         return {
-            "finding": f"Cloud LLM advisory ({result.provider}/{result.model}): {result.text[:400]}",
+            "finding": (
+                f"**Cloud LLM advisory** ({result.provider} / {result.model}):\n\n"
+                f"{result.text[:1500]}"
+            ),
             "provider": result.provider,
             "model": result.model,
             "confidence": self.MAX_CONFIDENCE,
