@@ -50,6 +50,90 @@ const app = (() => {
     return i18n.t("priority." + status);
   }
 
+  // Minimal, safe Markdown renderer for AI output (HTML is escaped first).
+  function inlineMd(text) {
+    return text
+      .replace(/&lt;br\s*\/?&gt;/gi, "<br>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  }
+
+  function renderMarkdown(md) {
+    const lines = escapeHtml(md || "").split(/\r?\n/);
+    let html = "";
+    let inTable = false;
+    let inList = false;
+    const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+    const closeTable = () => { if (inTable) { html += "</tbody></table>"; inTable = false; } };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { closeList(); closeTable(); continue; }
+      if (/^\|?[\s:|-]+\|[\s:|-]*$/.test(line) && line.includes("|")) continue;
+      if (line.startsWith("|") && line.endsWith("|")) {
+        const cells = line.slice(1, -1).split("|").map((c) => c.trim());
+        if (!inTable) {
+          closeList();
+          html += "<table class='ai-table'><thead><tr>" + cells.map((c) => `<th>${inlineMd(c)}</th>`).join("") + "</tr></thead><tbody>";
+          inTable = true;
+        } else {
+          html += "<tr>" + cells.map((c) => `<td>${inlineMd(c)}</td>`).join("") + "</tr>";
+        }
+        continue;
+      }
+      closeTable();
+      if (/^#{1,6}\s/.test(line)) {
+        closeList();
+        const level = Math.min(line.match(/^#+/)[0].length + 2, 6);
+        html += `<h${level}>${inlineMd(line.replace(/^#+\s*/, ""))}</h${level}>`;
+      } else if (/^[-*•]\s+/.test(line)) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += `<li>${inlineMd(line.replace(/^[-*•]\s+/, ""))}</li>`;
+      } else if (/^\d+[.)]\s+/.test(line)) {
+        if (!inList) { html += "<ul class='numbered'>"; inList = true; }
+        html += `<li>${inlineMd(line.replace(/^\d+[.)]\s+/, ""))}</li>`;
+      } else if (/^---+$/.test(line)) {
+        closeList();
+        html += "<hr>";
+      } else {
+        closeList();
+        html += `<p>${inlineMd(line)}</p>`;
+      }
+    }
+    closeList();
+    closeTable();
+    return html;
+  }
+
+  function renderTimeline(status) {
+    const steps = [
+      { key: "SUBMITTED", role: "FARMER" },
+      { key: "VERIFIED", role: "FIELD_OFFICER" },
+      { key: "APPROVED", role: "AGRICULTURE_OFFICER" },
+      { key: "COMPLETED", role: "ADMIN" },
+    ];
+    const terminal = status === "RETURNED" || status === "REJECTED";
+    const currentIndex = steps.findIndex((s) => s.key === status);
+    const items = steps.map((s, i) => {
+      let state = "pending";
+      if (!terminal) state = i < currentIndex ? "done" : i === currentIndex ? "current" : "pending";
+      else if (i === 0) state = "done";
+      return `<div class="timeline-step ${state}">
+        <div class="timeline-dot">${i + 1}</div>
+        <div class="timeline-text">
+          <div class="timeline-label">${i18n.t("status." + s.key)}</div>
+          <div class="timeline-role">${i18n.t("role." + s.role)}</div>
+        </div>
+      </div>`;
+    }).join("");
+    const terminalNote = terminal
+      ? `<div class="alert ${status === "RETURNED" ? "alert-warn" : "alert-error"} mt-2">
+           ${status === "RETURNED" ? i18n.t("app.returnedNotice") : i18n.t("status.REJECTED")}
+         </div>`
+      : "";
+    return `<div class="timeline">${items}</div>${terminalNote}`;
+  }
+
   function setAuth(user) {
     currentUser = user;
     const navApps = document.getElementById("nav-apps-link");
@@ -180,35 +264,14 @@ const app = (() => {
       const c = dash.counts || {};
 
       statsHtml = `
-        <div class="flex gap-2" style="flex-wrap:wrap;">
-          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
-            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.totalApplications")}</div>
-            <div style="font-size:1.5rem;font-weight:700;">${c.total || 0}</div>
-          </div>
-          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
-            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.pendingVerification")}</div>
-            <div style="font-size:1.5rem;font-weight:700;color:#3730a3;">${c.submitted || 0}</div>
-          </div>
-          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
-            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.pendingApproval")}</div>
-            <div style="font-size:1.5rem;font-weight:700;color:#166534;">${c.verified || 0}</div>
-          </div>
-          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
-            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.pendingDistribution")}</div>
-            <div style="font-size:1.5rem;font-weight:700;color:#92400e;">${c.approved || 0}</div>
-          </div>
-          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
-            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.returned")}</div>
-            <div style="font-size:1.5rem;font-weight:700;color:#9a3412;">${c.returned || 0}</div>
-          </div>
-          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
-            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.completed")}</div>
-            <div style="font-size:1.5rem;font-weight:700;color:#1e40af;">${c.completed || 0}</div>
-          </div>
-          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
-            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.rejected")}</div>
-            <div style="font-size:1.5rem;font-weight:700;color:#991b1b;">${c.rejected || 0}</div>
-          </div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">${i18n.t("dashboard.totalApplications")}</div><div class="stat-value">${c.total || 0}</div></div>
+          <div class="stat-card accent-indigo"><div class="stat-label">${i18n.t("dashboard.pendingVerification")}</div><div class="stat-value">${c.submitted || 0}</div></div>
+          <div class="stat-card accent-green"><div class="stat-label">${i18n.t("dashboard.pendingApproval")}</div><div class="stat-value">${c.verified || 0}</div></div>
+          <div class="stat-card accent-amber"><div class="stat-label">${i18n.t("dashboard.pendingDistribution")}</div><div class="stat-value">${c.approved || 0}</div></div>
+          <div class="stat-card accent-orange"><div class="stat-label">${i18n.t("dashboard.returned")}</div><div class="stat-value">${c.returned || 0}</div></div>
+          <div class="stat-card accent-blue"><div class="stat-label">${i18n.t("dashboard.completed")}</div><div class="stat-value">${c.completed || 0}</div></div>
+          <div class="stat-card accent-red"><div class="stat-label">${i18n.t("dashboard.rejected")}</div><div class="stat-value">${c.rejected || 0}</div></div>
         </div>
       `;
 
@@ -244,17 +307,19 @@ const app = (() => {
         listHtml = `<div class="empty-state">${i18n.t("app.noData")}</div>`;
       } else {
         listHtml = `
-          <table class="table">
-            <thead><tr>
-              <th>${i18n.t("app.form.farmerName")}</th>
-              <th>${i18n.t("common.location")}</th>
-              <th>${i18n.t("app.form.seedType")}</th>
-              <th>${i18n.t("app.form.quantity")}</th>
-              <th>${i18n.t("app.status")}</th>
-              <th>${i18n.t("app.actions")}</th>
-            </tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr>
+                <th>${i18n.t("app.form.farmerName")}</th>
+                <th>${i18n.t("common.location")}</th>
+                <th>${i18n.t("app.form.seedType")}</th>
+                <th>${i18n.t("app.form.quantity")}</th>
+                <th>${i18n.t("app.status")}</th>
+                <th>${i18n.t("app.actions")}</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
         `;
       }
 
@@ -264,17 +329,19 @@ const app = (() => {
           <div class="card mt-2" style="padding:1rem;">
             <h3 style="font-size:1rem;margin-bottom:0.5rem;">${i18n.t("dashboard.priority")}</h3>
             <p class="file-upload-hint" style="margin-bottom:0.5rem;">${i18n.t("dashboard.priorityHint")}</p>
-            <table class="table">
-              <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("dashboard.reason")}</th><th>${i18n.t("dashboard.age")}</th></tr></thead>
-              <tbody>
-                ${prio.map(p => `<tr>
-                  <td><a href="#/application/${p.id}">${escapeHtml(p.farmer_name)}</a>${p.needs_my_action ? ` <span class="badge badge-returned">${i18n.t("dashboard.needsAction")}</span>` : ""}</td>
-                  <td>${badgeFor(p.status)}</td>
-                  <td>${escapeHtml(priorityReason(p.status))}</td>
-                  <td>${p.age_days}</td>
-                </tr>`).join("")}
-              </tbody>
-            </table>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("dashboard.reason")}</th><th>${i18n.t("dashboard.age")}</th></tr></thead>
+                <tbody>
+                  ${prio.map(p => `<tr>
+                    <td><a href="#/application/${p.id}">${escapeHtml(p.farmer_name)}</a>${p.needs_my_action ? ` <span class="badge badge-returned">${i18n.t("dashboard.needsAction")}</span>` : ""}</td>
+                    <td>${badgeFor(p.status)}</td>
+                    <td>${escapeHtml(priorityReason(p.status))}</td>
+                    <td>${p.age_days}</td>
+                  </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
           </div>
         `;
       }
@@ -485,27 +552,40 @@ const app = (() => {
     }).join("");
 
     ROOT.innerHTML = `
-      <div style="max-width:900px;margin:1rem auto;padding:1rem;">
+      <div class="page">
         <div id="detail-alert"></div>
+
+        <div class="card detail-head">
+          <div class="detail-title">
+            <div>
+              <div class="muted">Application #${appData.id}</div>
+              <h2>${escapeHtml(appData.farmer_name)}</h2>
+              <div class="muted">${escapeHtml(appData.village)}, ${escapeHtml(appData.district)}</div>
+            </div>
+            ${badgeFor(appData.status)}
+          </div>
+          <div class="detail-meta">
+            <div><span class="muted">${i18n.t("app.form.seedType")}</span><strong>${escapeHtml(appData.seed_type)}</strong></div>
+            <div><span class="muted">${i18n.t("app.form.quantity")}</span><strong>${appData.quantity}</strong></div>
+            <div><span class="muted">${i18n.t("admin.audit.time")}</span><strong>${escapeHtml(formatDate(appData.created_at))}</strong></div>
+          </div>
+          ${renderTimeline(appData.status)}
+          ${appData.remarks ? `<p class="remarks"><strong>Remarks:</strong> ${escapeHtml(appData.remarks)}</p>` : ""}
+          ${appData.return_reason ? `<p class="remarks"><strong>${i18n.t("app.returnReason")}:</strong> ${escapeHtml(appData.return_reason)}</p>` : ""}
+        </div>
+
+        ${statusActions ? `<div class="card mt-2 action-card"><h3>${i18n.t("app.actions")}</h3>${statusActions}</div>` : ""}
+
         <div id="ai-advice-box"></div>
-        <div class="card" style="padding:1rem;">
-          <h2>Application #${appData.id}</h2>
-          <p><strong>${i18n.t("app.form.farmerName")}:</strong> ${escapeHtml(appData.farmer_name)}</p>
-          <p><strong>Location:</strong> ${escapeHtml(appData.village)}, ${escapeHtml(appData.district)}</p>
-          <p><strong>${i18n.t("app.form.seedType")}:</strong> ${escapeHtml(appData.seed_type)}</p>
-          <p><strong>${i18n.t("app.form.quantity")}:</strong> ${appData.quantity}</p>
-          <p><strong>${i18n.t("app.status")}:</strong> ${badgeFor(appData.status)} ${appData.remarks ? `<br/><em>${escapeHtml(appData.remarks)}</em>` : ""}</p>
-          ${statusActions}
-        </div>
 
-        <div class="card mt-2" style="padding:1rem;">
+        <div class="card mt-2">
           <h3>${i18n.t("nav.documents")}</h3>
-          ${docs.length ? `<table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th><th>AI</th></tr></thead><tbody>${docRows}</tbody></table>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
+          ${docs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th><th>AI</th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
         </div>
 
-        <div class="card mt-2" style="padding:1rem;">
+        <div class="card mt-2">
           <h3>${i18n.t("app.history.title")}</h3>
-          ${(history && history.length) ? `<table class="table"><thead><tr><th>${i18n.t("admin.audit.action")}</th><th>${i18n.t("admin.audit.user")}</th><th>${i18n.t("admin.audit.time")}</th></tr></thead><tbody>${historyRows}</tbody></table>` : `<div class="empty-state">${i18n.t("app.history.empty")}</div>`}
+          ${(history && history.length) ? `<div class="table-wrap"><table class="table"><thead><tr><th>${i18n.t("admin.audit.action")}</th><th>${i18n.t("admin.audit.user")}</th><th>${i18n.t("admin.audit.time")}</th></tr></thead><tbody>${historyRows}</tbody></table></div>` : `<div class="empty-state">${i18n.t("app.history.empty")}</div>`}
         </div>
         <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.back")}</a></p>
       </div>
@@ -790,9 +870,11 @@ const app = (() => {
           if (!box) return;
           if (res.ai_available) {
             box.innerHTML = `<div class="card mt-2" style="padding:1rem;">
-              <h3>${i18n.t("ai.adviceTitle")}</h3>
-              <p class="file-upload-hint">${i18n.t("ai.provider")}: ${escapeHtml(res.provider || "")} &bull; ${i18n.t("ai.model")}: ${escapeHtml(res.model || "")}</p>
-              <pre style="white-space:pre-wrap;font-size:0.85rem;">${escapeHtml(res.advisory_text)}</pre>
+              <div class="ai-head">
+                <h3>${i18n.t("ai.adviceTitle")}</h3>
+                <span class="ai-chip">${escapeHtml(res.provider || "")} &bull; ${escapeHtml(res.model || "")}</span>
+              </div>
+              <div class="ai-output">${renderMarkdown(res.advisory_text)}</div>
               <div class="ai-note">${escapeHtml(res.note)}</div>
             </div>`;
           } else {
