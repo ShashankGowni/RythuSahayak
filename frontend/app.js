@@ -1089,7 +1089,11 @@ const app = (() => {
                   <option value="AGRICULTURE_OFFICER" ${u.role === "AGRICULTURE_OFFICER" ? "selected" : ""}>${i18n.t("role.AGRICULTURE_OFFICER")}</option>
                   <option value="ADMIN" ${u.role === "ADMIN" ? "selected" : ""}>${i18n.t("role.ADMIN")}</option>
                 </select>
-                ${u.id !== currentUser.id && u.is_active ? `<button class="btn btn-sm btn-danger mt-2" data-action="deactivate-user" data-user-id="${u.id}">${i18n.t("admin.users.deactivate")}</button>` : ""}
+                ${u.id !== currentUser.id
+                  ? (u.is_active
+                      ? `<button class="btn btn-sm btn-danger mt-2" data-action="deactivate-user" data-user-id="${u.id}">${i18n.t("admin.users.deactivate")}</button>`
+                      : `<button class="btn btn-sm btn-outline mt-2" data-action="activate-user" data-user-id="${u.id}">${i18n.t("admin.users.activate")}</button>`)
+                  : ""}
               </td>
             </tr>`).join("")}
           </tbody>
@@ -1410,6 +1414,15 @@ const app = (() => {
         const docId = btn.dataset.docId;
         try {
           await api.download("/documents/" + docId + "/download");
+        } catch (err) {
+          showToast(err.message || i18n.t("common.error"), "error");
+        }
+      } else if (action === "activate-user") {
+        const userId = btn.dataset.userId;
+        try {
+          await api.patch("/users/" + userId, { is_active: true });
+          showToast(i18n.t("admin.users.activate"), "success");
+          await render();
         } catch (err) {
           showToast(err.message || i18n.t("common.error"), "error");
         }
