@@ -1,0 +1,39 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# --- Secrets / environment ---
+.env
+.env.*
+!.env.example
+
+# --- Databases ---
+*.db
+*.sqlite3
+test_rythusahayak.db
+
+# --- Uploaded documents ---
+backend/uploads/
+uploads/
+
+# --- Logs ---
+logs/
+*.log
+
+# --- Test / tool caches ---
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Node ---
+node_modules/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

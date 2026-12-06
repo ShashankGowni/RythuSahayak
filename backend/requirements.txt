@@ -1,0 +1,25 @@
+fastapi==0.165.1
+fastapi-cli==0.0.34
+uvicorn==0.55.0
+SQLAlchemy==2.1.9
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic-extra-types==2.11.1
+python-dotenv==1.2.4
+python-multipart==0.0.34
+passlib[bcrypt]==1.7.4
+pwdlib==0.4.2
+pyjwt[crypto]==2.10.1
+alembic==1.17.0
+pytest==8.3.3
+pytest-asyncio==0.26.0
+httpx==0.29.0
+email-validator==2.4.0
+python-jose[cryptography]==3.3.0
+# Document processing (free, open-source, local — NOT local LLMs)
+pypdf==6.1.1
+Pillow==11.3.0
+pytesseract==0.3.13
+PyMuPDF==1.26.3
+# Free cloud LLM provider HTTP client
+httpx==0.29.0

@@ -1,0 +1,12 @@
+# Build context exclusions
+.git
+.gitignore
+backend/venv
+backend/.env
+backend/*.db
+backend/uploads
+backend/.pytest_cache
+**/__pycache__
+**/*.pyc
+*.md
+!README.md

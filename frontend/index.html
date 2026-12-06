@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RythuSahayak – Farmer Subsidized Seed Distribution</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="/static/i18n.js" type="module"></script>
+  <script src="/static/api.js" type="module"></script>
+  <script src="/static/app.js" type="module"></script>
+  <script src="/static/boot.js" type="module"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <nav class="navbar">
+    <div>
+      <a href="#/dashboard" class="brand">Rythu<span>Sahayak</span></a>
+    </div>
+    <div class="links hidden md:flex gap-3">
+      <div id="nav-guest" class="flex items-center gap-2">
+        <a href="#/login" class="btn btn-outline btn-sm">Login</a>
+        <a href="#/register" class="btn btn-outline btn-sm">Register</a>
+      </div>
+      <a href="#/dashboard" class="btn btn-outline btn-sm">Dashboard</a>
+      <a href="#/applications" class="btn btn-outline btn-sm hidden" id="nav-apps-link">Applications</a>
+      <div class="dropdown" id="admin-dropdown">
+        <button class="btn btn-outline btn-sm" data-action="toggle-admin-dropdown">Admin ▾</button>
+        <div class="dropdown-menu">
+          <a href="#/admin/users" class="dropdown-item">User Management</a>
+          <a href="#/admin/audit" class="dropdown-item">Audit Logs</a>
+          <a href="#/admin/applications" class="dropdown-item">All Applications</a>
+        </div>
+      </div>
+      <div class="lang-toggle" id="lang-toggle">
+        <span style="font-size:0.75rem;color:#6b7280;">Lang</span>
+        <button id="lang-en" data-action="set-lang" data-lang="en">EN</button>
+        <button id="lang-te" data-action="set-lang" data-lang="te">TE</button>
+      </div>
+      <span id="nav-user" class="ml-2 font-medium text-gray-700 hidden"></span>
+      <span id="nav-role" class="ml-2 hidden"></span>
+      <a href="#/" data-action="logout" class="btn btn-danger btn-sm hidden" id="nav-logout">Logout</a>
+    </div>
+    <div class="md:hidden flex items-center gap-2">
+      <button id="nav-login" class="btn btn-outline btn-sm" data-action="nav-login">Login</button>
+      <button id="lang-toggle-mobile" class="btn btn-outline btn-sm" data-action="toggle-lang">EN/TE</button>
+    </div>
+  </nav>
+
+  <div id="root" class="p-4"></div>
+</body>
+</html>

@@ -1,0 +1,929 @@
+import { i18n } from "/static/i18n.js";
+import * as api from "/static/api.js";
+import { API_BASE } from "/static/api.js";
+
+const app = (() => {
+  const ROOT = document.getElementById("root");
+  const navUser = document.getElementById("nav-user");
+  const navRole = document.getElementById("nav-role");
+  const navLogout = document.getElementById("nav-logout");
+  const navGuest = document.getElementById("nav-guest");
+  const navLogin = document.getElementById("nav-login");
+
+  let currentUser = null;
+
+  function showAlert(containerId, type, msg) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = `<div class="alert alert-${type}">${escapeHtml(msg)}</div>`;
+  }
+
+  function clearAlert(containerId) {
+    const el = document.getElementById(containerId);
+    if (el) el.innerHTML = "";
+  }
+
+  function escapeHtml(text) {
+    if (!text) return "";
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatDate(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+  }
+
+  function badgeFor(status) {
+    const cls = "badge badge-" + status.toLowerCase();
+    return `<span class="${cls}">${i18n.t("status." + status)}</span>`;
+  }
+
+  function priorityReason(status) {
+    return i18n.t("priority." + status);
+  }
+
+  function setAuth(user) {
+    currentUser = user;
+    const navApps = document.getElementById("nav-apps-link");
+    const adminDrop = document.getElementById("admin-dropdown");
+    if (user) {
+      navUser.textContent = escapeHtml(user.full_name);
+      navRole.textContent = "(" + i18n.t("role." + user.role) + ")";
+      navRole.className = "role-chip";
+      navGuest.classList.add("hidden");
+      navLogout.classList.remove("hidden");
+      if (navApps) navApps.classList.remove("hidden");
+      if (adminDrop) adminDrop.classList.toggle("hidden", user.role !== "ADMIN");
+    } else {
+      if (navGuest) navGuest.classList.remove("hidden");
+      navLogout.classList.add("hidden");
+      if (navApps) navApps.classList.add("hidden");
+      if (adminDrop) adminDrop.classList.add("hidden");
+    }
+  }
+
+  async function handleLogout() {
+    api.setToken(null);
+    currentUser = null;
+    navGuest.classList.remove("hidden");
+    navLogout.classList.add("hidden");
+    window.location.hash = "#/login";
+    render();
+  }
+
+  // ---------- Views ----------
+
+  function renderLogin() {
+    ROOT.innerHTML = `
+      <div class="card" style="max-width:400px;margin:2rem auto;padding:1.5rem;">
+        <h2>${i18n.t("login.title")}</h2>
+        <div id="login-alert"></div>
+        <form id="login-form" data-form="login">
+          <div class="form-group">
+            <label>${i18n.t("login.email")}</label>
+            <input type="email" name="email" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("login.password")}</label>
+            <input type="password" name="password" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <button type="submit" class="btn btn-primary w-full">${i18n.t("login.submit")}</button>
+          </div>
+          <p class="mt-2 text-center" style="font-size:0.9rem;">
+            ${i18n.t("login.noAccount")} <a href="#/register">${i18n.t("nav.register")}</a>
+          </p>
+        </form>
+      </div>
+    `;
+  }
+
+  function renderRegister() {
+    ROOT.innerHTML = `
+      <div class="card" style="max-width:400px;margin:2rem auto;padding:1.5rem;">
+        <h2>${i18n.t("register.title")}</h2>
+        <div id="register-alert"></div>
+        <form id="register-form" data-form="register">
+          <div class="form-group">
+            <label>${i18n.t("register.fullName")}</label>
+            <input type="text" name="full_name" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("login.email")}</label>
+            <input type="email" name="email" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("login.password")}</label>
+            <input type="password" name="password" class="form-input" required />
+            <p class="file-upload-hint">${i18n.t("common.required")}: 8+ chars, a letter and a digit</p>
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("register.confirmPassword")}</label>
+            <input type="password" name="confirm_password" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <button type="submit" class="btn btn-primary w-full">${i18n.t("register.submit")}</button>
+          </div>
+          <p class="mt-2 text-center" style="font-size:0.9rem;">
+            ${i18n.t("register.haveAccount")} <a href="#/login">${i18n.t("nav.login")}</a>
+          </p>
+        </form>
+      </div>
+    `;
+  }
+
+  function statusColor(status) {
+    const map = {
+      SUBMITTED: "#3730a3",
+      VERIFIED: "#166534",
+      APPROVED: "#92400e",
+      COMPLETED: "#1e40af",
+      RETURNED: "#9a3412",
+      REJECTED: "#991b1b",
+    };
+    return map[status] || "#6b7280";
+  }
+
+  async function renderDashboard() {
+    if (!currentUser) { window.location.hash = "#/login"; return; }
+    const role = currentUser.role;
+    let statsHtml = "";
+    let listHtml = "";
+    let actionsHtml = "";
+    let priorityHtml = "";
+
+    try {
+      const dash = await api.get("/dashboard");
+      const c = dash.counts || {};
+
+      statsHtml = `
+        <div class="flex gap-2" style="flex-wrap:wrap;">
+          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
+            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.totalApplications")}</div>
+            <div style="font-size:1.5rem;font-weight:700;">${c.total || 0}</div>
+          </div>
+          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
+            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.pendingVerification")}</div>
+            <div style="font-size:1.5rem;font-weight:700;color:#3730a3;">${c.submitted || 0}</div>
+          </div>
+          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
+            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.pendingApproval")}</div>
+            <div style="font-size:1.5rem;font-weight:700;color:#166534;">${c.verified || 0}</div>
+          </div>
+          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
+            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.pendingDistribution")}</div>
+            <div style="font-size:1.5rem;font-weight:700;color:#92400e;">${c.approved || 0}</div>
+          </div>
+          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
+            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.returned")}</div>
+            <div style="font-size:1.5rem;font-weight:700;color:#9a3412;">${c.returned || 0}</div>
+          </div>
+          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
+            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.completed")}</div>
+            <div style="font-size:1.5rem;font-weight:700;color:#1e40af;">${c.completed || 0}</div>
+          </div>
+          <div class="card" style="flex:1;min-width:130px;padding:1rem;">
+            <div style="font-size:0.8rem;color:#6b7280;">${i18n.t("dashboard.rejected")}</div>
+            <div style="font-size:1.5rem;font-weight:700;color:#991b1b;">${c.rejected || 0}</div>
+          </div>
+        </div>
+      `;
+
+      const apps = await api.get("/applications", { limit: 100 });
+      let filtered = apps;
+      if (role === "FARMER") filtered = apps.filter(a => a.farmer_id === currentUser.id);
+
+      const rows = filtered.map(a => {
+        let actionButtons = "";
+        if (role === "FIELD_OFFICER" && a.status === "SUBMITTED") {
+          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-primary">${i18n.t("common.view")}</a>`;
+        } else if (role === "AGRICULTURE_OFFICER" && a.status === "VERIFIED") {
+          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-primary">${i18n.t("common.view")}</a>`;
+        } else if (role === "ADMIN" && a.status === "APPROVED") {
+          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-primary">${i18n.t("common.view")}</a>`;
+        } else if (role === "FARMER" && (a.status === "SUBMITTED" || a.status === "RETURNED")) {
+          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-outline">${i18n.t("common.view")}</a>`;
+        } else {
+          actionButtons = `<a href="#/application/${a.id}" class="btn btn-sm btn-outline">${i18n.t("common.view")}</a>`;
+        }
+
+        return `<tr>
+          <td>${escapeHtml(a.farmer_name)}</td>
+          <td>${escapeHtml(a.village)}, ${escapeHtml(a.district)}</td>
+          <td>${escapeHtml(a.seed_type)}</td>
+          <td>${a.quantity}</td>
+          <td>${badgeFor(a.status)}</td>
+          <td>${actionButtons}</td>
+        </tr>`;
+      }).join("");
+
+      if (filtered.length === 0) {
+        listHtml = `<div class="empty-state">${i18n.t("app.noData")}</div>`;
+      } else {
+        listHtml = `
+          <table class="table">
+            <thead><tr>
+              <th>${i18n.t("app.form.farmerName")}</th>
+              <th>${i18n.t("common.location")}</th>
+              <th>${i18n.t("app.form.seedType")}</th>
+              <th>${i18n.t("app.form.quantity")}</th>
+              <th>${i18n.t("app.status")}</th>
+              <th>${i18n.t("app.actions")}</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      const prio = dash.priority_applications || [];
+      if (prio.length) {
+        priorityHtml = `
+          <div class="card mt-2" style="padding:1rem;">
+            <h3 style="font-size:1rem;margin-bottom:0.5rem;">${i18n.t("dashboard.priority")}</h3>
+            <p class="file-upload-hint" style="margin-bottom:0.5rem;">${i18n.t("dashboard.priorityHint")}</p>
+            <table class="table">
+              <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("dashboard.reason")}</th><th>${i18n.t("dashboard.age")}</th></tr></thead>
+              <tbody>
+                ${prio.map(p => `<tr>
+                  <td><a href="#/application/${p.id}">${escapeHtml(p.farmer_name)}</a>${p.needs_my_action ? ` <span class="badge badge-returned">${i18n.t("dashboard.needsAction")}</span>` : ""}</td>
+                  <td>${badgeFor(p.status)}</td>
+                  <td>${escapeHtml(priorityReason(p.status))}</td>
+                  <td>${p.age_days}</td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (role === "FARMER") {
+        actionsHtml = `<a href="#/application/create" class="btn btn-primary">${i18n.t("app.createApplication")}</a>`;
+      }
+
+    } catch (err) {
+      listHtml = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+    }
+
+    ROOT.innerHTML = `
+      <div style="max-width:1100px;margin:0 auto;padding:1rem;">
+        <div class="flex items-center gap-2 mb-3">
+          <h2>${i18n.t("dashboard.welcome")}, ${escapeHtml(currentUser.full_name)}</h2>
+          <span class="role-chip">${i18n.t("role." + role)}</span>
+        </div>
+        ${statsHtml}
+        <div class="mt-2">${actionsHtml}</div>
+        ${priorityHtml}
+        <div class="card mt-2" style="padding:1rem;">
+          <h3 style="font-size:1rem;margin-bottom:0.5rem;">${i18n.t("nav.applications")}</h3>
+          ${listHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  async function renderApplicationCreate() {
+    if (currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+    ROOT.innerHTML = `
+      <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
+        <h2>${i18n.t("app.createApplication")}</h2>
+        <div id="app-create-alert"></div>
+        <form id="app-create-form" data-form="app-create">
+          <div class="form-group">
+            <label>${i18n.t("app.form.farmerName")}</label>
+            <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(currentUser.full_name)}" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.village")}</label>
+            <input type="text" name="village" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.district")}</label>
+            <input type="text" name="district" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.seedType")}</label>
+            <input type="text" name="seed_type" class="form-input" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.quantity")}</label>
+            <input type="number" name="quantity" class="form-input" value="1" min="1" required />
+          </div>
+          <div class="form-group mt-2">
+            <button type="submit" class="btn btn-primary w-full">${i18n.t("app.form.submit")}</button>
+          </div>
+        </form>
+        <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.cancel")}</a></p>
+      </div>
+    `;
+  }
+
+  async function renderApplicationDetail(id) {
+    if (!currentUser) { window.location.hash = "#/login"; return; }
+    let appData, docs, history;
+    try {
+      appData = await api.get("/applications/" + id);
+      const isOwner = currentUser.role === "FARMER" && appData.farmer_id === currentUser.id;
+      const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
+      if (!isOfficer && !isOwner) {
+        showAlert("detail-alert", "error", "Not authorized");
+        return;
+      }
+      docs = await api.get("/documents/application/" + id);
+      try { history = await api.get("/applications/" + id + "/history"); } catch (e) { history = []; }
+    } catch (err) {
+      ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+      return;
+    }
+
+    const role = currentUser.role;
+    const s = appData.status;
+    let statusActions = "";
+
+    const reasonField = (label) => `
+      <div class="form-group mt-2">
+        <textarea id="remarks" class="form-input" placeholder="${label}" rows="2"></textarea>
+      </div>`;
+
+    if (role === "FIELD_OFFICER" && s === "SUBMITTED") {
+      statusActions = `
+        <div class="form-group mt-2">
+          <label>${i18n.t("app.status")}</label>
+          <select id="new-status" class="form-input">
+            <option value="VERIFIED">${i18n.t("status.VERIFIED")}</option>
+            <option value="RETURNED">${i18n.t("status.RETURNED")}</option>
+            <option value="REJECTED">${i18n.t("status.REJECTED")}</option>
+          </select>
+        </div>
+        <div class="form-group mt-2">
+          <label>${i18n.t("common.returnReasonRequired")} / ${i18n.t("common.rejectReason")}</label>
+          <textarea id="remarks" class="form-input" rows="2"></textarea>
+        </div>
+        <div class="mt-2 flex gap-2">
+          <button class="btn btn-primary" data-action="submit-status" data-app-id="${id}">${i18n.t("common.save")}</button>
+          <button class="btn btn-outline" data-action="get-advice" data-app-id="${id}">${i18n.t("ai.getAdvice")}</button>
+        </div>
+      `;
+    } else if (role === "AGRICULTURE_OFFICER" && s === "VERIFIED") {
+      statusActions = `
+        <div class="form-group mt-2">
+          <label>${i18n.t("app.status")}</label>
+          <select id="new-status" class="form-input">
+            <option value="APPROVED">${i18n.t("status.APPROVED")}</option>
+            <option value="RETURNED">${i18n.t("status.RETURNED")}</option>
+            <option value="REJECTED">${i18n.t("status.REJECTED")}</option>
+          </select>
+        </div>
+        <div class="form-group mt-2">
+          <label>${i18n.t("common.returnReasonRequired")} / ${i18n.t("common.rejectReason")}</label>
+          <textarea id="remarks" class="form-input" rows="2"></textarea>
+        </div>
+        <div class="mt-2 flex gap-2">
+          <button class="btn btn-primary" data-action="submit-status" data-app-id="${id}">${i18n.t("common.save")}</button>
+          <button class="btn btn-outline" data-action="get-advice" data-app-id="${id}">${i18n.t("ai.getAdvice")}</button>
+        </div>
+      `;
+    } else if (role === "ADMIN" && s === "APPROVED") {
+      statusActions = `
+        <div class="form-group mt-2">
+          <label>${i18n.t("app.status")}</label>
+          <select id="new-status" class="form-input">
+            <option value="COMPLETED">${i18n.t("status.COMPLETED")}</option>
+            <option value="RETURNED">${i18n.t("status.RETURNED")}</option>
+            <option value="REJECTED">${i18n.t("status.REJECTED")}</option>
+          </select>
+        </div>
+        <div class="form-group mt-2">
+          <label>${i18n.t("common.returnReasonRequired")} / ${i18n.t("common.rejectReason")}</label>
+          <textarea id="remarks" class="form-input" rows="2"></textarea>
+        </div>
+        <div class="mt-2 flex gap-2">
+          <button class="btn btn-primary" data-action="submit-status" data-app-id="${id}">${i18n.t("common.save")}</button>
+          <button class="btn btn-outline" data-action="get-advice" data-app-id="${id}">${i18n.t("ai.getAdvice")}</button>
+        </div>
+      `;
+    } else if (role === "FARMER" && s === "SUBMITTED") {
+      statusActions = `
+        <div class="mt-2 flex gap-2">
+          <a href="#/documents/${id}" class="btn btn-primary">${i18n.t("app.documents.upload")}</a>
+          <button class="btn btn-outline" data-action="get-advice" data-app-id="${id}">${i18n.t("ai.getAdvice")}</button>
+        </div>
+      `;
+    } else if (role === "FARMER" && s === "RETURNED") {
+      statusActions = `
+        <div class="alert alert-error">${i18n.t("app.returnedNotice")}</div>
+        ${appData.return_reason ? `<p><strong>${i18n.t("app.returnReason")}:</strong> ${escapeHtml(appData.return_reason)}</p>` : ""}
+        <div class="mt-2 flex gap-2" style="flex-wrap:wrap;">
+          <a href="#/application/edit/${id}" class="btn btn-primary">${i18n.t("app.editAndResubmit")}</a>
+          <a href="#/documents/${id}" class="btn btn-outline">${i18n.t("app.documents.upload")}</a>
+          <button class="btn btn-outline" data-action="get-advice" data-app-id="${id}">${i18n.t("ai.getAdvice")}</button>
+          <button class="btn btn-outline" data-action="resubmit" data-app-id="${id}">${i18n.t("app.resubmit")}</button>
+        </div>
+      `;
+    }
+
+    const docRows = docs.map(d => {
+      const ai = d.ai_status
+        ? `<div class="ai-note">${i18n.t("ai.advisory")}: ${escapeHtml(d.ai_status)} (${d.ai_confidence !== null ? d.ai_confidence + "%" : "n/a"})${
+            d.ai_remarks ? `<br/>${escapeHtml(d.ai_remarks)}` : ""
+          }</div>`
+        : "";
+      return `<tr>
+        <td>${escapeHtml(d.original_filename)}</td>
+        <td>${escapeHtml(d.document_type)}</td>
+        <td>${(d.file_size / 1024).toFixed(1)} KB</td>
+        <td><button class="btn btn-sm btn-outline" data-action="download-doc" data-doc-id="${d.id}">${i18n.t("app.documents.download")}</button></td>
+        <td>${ai}</td>
+      </tr>`;
+    }).join("");
+
+    const historyRows = (history || []).map(h => {
+      const labels = {
+        CREATE: i18n.t("history.CREATE"),
+        UPDATE: i18n.t("history.UPDATE"),
+        STATUS_CHANGE: i18n.t("history.STATUS_CHANGE"),
+        RESUBMIT: i18n.t("history.RESUBMIT"),
+        DOCUMENT_UPLOAD: i18n.t("history.DOCUMENT_UPLOAD"),
+      };
+      let detail = labels[h.action] || h.action;
+      try {
+        const nv = h.new_values ? JSON.parse(h.new_values) : null;
+        if (nv) {
+          if (nv.status) detail += " → " + i18n.t("status." + nv.status);
+          if (nv.return_reason) detail += " (" + nv.return_reason + ")";
+          if (nv.remarks) detail += " (" + nv.remarks + ")";
+          if (nv.filename) detail += ": " + nv.filename;
+        }
+      } catch (e) {}
+      return `<tr>
+        <td>${escapeHtml(detail)}</td>
+        <td>${escapeHtml(h.user_name || (h.user_id !== null ? "User #" + h.user_id : "System"))}</td>
+        <td>${escapeHtml(formatDate(h.created_at))}</td>
+      </tr>`;
+    }).join("");
+
+    ROOT.innerHTML = `
+      <div style="max-width:900px;margin:1rem auto;padding:1rem;">
+        <div id="detail-alert"></div>
+        <div id="ai-advice-box"></div>
+        <div class="card" style="padding:1rem;">
+          <h2>Application #${appData.id}</h2>
+          <p><strong>${i18n.t("app.form.farmerName")}:</strong> ${escapeHtml(appData.farmer_name)}</p>
+          <p><strong>Location:</strong> ${escapeHtml(appData.village)}, ${escapeHtml(appData.district)}</p>
+          <p><strong>${i18n.t("app.form.seedType")}:</strong> ${escapeHtml(appData.seed_type)}</p>
+          <p><strong>${i18n.t("app.form.quantity")}:</strong> ${appData.quantity}</p>
+          <p><strong>${i18n.t("app.status")}:</strong> ${badgeFor(appData.status)} ${appData.remarks ? `<br/><em>${escapeHtml(appData.remarks)}</em>` : ""}</p>
+          ${statusActions}
+        </div>
+
+        <div class="card mt-2" style="padding:1rem;">
+          <h3>${i18n.t("nav.documents")}</h3>
+          ${docs.length ? `<table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th><th>AI</th></tr></thead><tbody>${docRows}</tbody></table>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
+        </div>
+
+        <div class="card mt-2" style="padding:1rem;">
+          <h3>${i18n.t("app.history.title")}</h3>
+          ${(history && history.length) ? `<table class="table"><thead><tr><th>${i18n.t("admin.audit.action")}</th><th>${i18n.t("admin.audit.user")}</th><th>${i18n.t("admin.audit.time")}</th></tr></thead><tbody>${historyRows}</tbody></table>` : `<div class="empty-state">${i18n.t("app.history.empty")}</div>`}
+        </div>
+        <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.back")}</a></p>
+      </div>
+    `;
+  }
+
+  async function renderApplicationEdit(id) {
+    if (!currentUser || currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+    let appData;
+    try { appData = await api.get("/applications/" + id); } catch (err) { window.location.hash = "#/dashboard"; return; }
+    if (appData.farmer_id !== currentUser.id || !["SUBMITTED", "RETURNED"].includes(appData.status)) {
+      window.location.hash = "#/dashboard"; return;
+    }
+    ROOT.innerHTML = `
+      <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
+        <h2>${i18n.t("app.editAndResubmit")}</h2>
+        <div id="app-edit-alert"></div>
+        ${appData.return_reason ? `<div class="alert alert-error">${i18n.t("app.returnReason")}: ${escapeHtml(appData.return_reason)}</div>` : ""}
+        <form id="app-edit-form" data-form="app-edit" data-app-id="${id}">
+          <div class="form-group">
+            <label>${i18n.t("app.form.farmerName")}</label>
+            <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(appData.farmer_name)}" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.village")}</label>
+            <input type="text" name="village" class="form-input" value="${escapeHtml(appData.village)}" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.district")}</label>
+            <input type="text" name="district" class="form-input" value="${escapeHtml(appData.district)}" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.seedType")}</label>
+            <input type="text" name="seed_type" class="form-input" value="${escapeHtml(appData.seed_type)}" required />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.form.quantity")}</label>
+            <input type="number" name="quantity" class="form-input" value="${appData.quantity}" min="1" required />
+          </div>
+          <div class="form-group mt-2 flex gap-2">
+            <button type="submit" class="btn btn-primary">${i18n.t("common.save")}</button>
+            <button type="button" class="btn btn-outline" data-action="resubmit" data-app-id="${id}">${i18n.t("app.resubmit")}</button>
+          </div>
+        </form>
+        <p class="mt-2 text-center"><a href="#/application/${id}">${i18n.t("common.back")}</a></p>
+      </div>
+    `;
+  }
+
+  async function renderDocumentUpload(appId) {
+    if (currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+    let appData;
+    try { appData = await api.get("/applications/" + appId); } catch (err) { window.location.hash = "#/dashboard"; return; }
+    if (appData.farmer_id !== currentUser.id) { window.location.hash = "#/dashboard"; return; }
+
+    ROOT.innerHTML = `
+      <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
+        <h2>${i18n.t("app.documents.upload")}</h2>
+        <div id="doc-upload-alert"></div>
+        <form id="doc-upload-form" data-form="doc-upload" enctype="multipart/form-data">
+          <input type="hidden" name="application_id" value="${appId}" />
+          <div class="form-group">
+            <label>${i18n.t("app.documents.documentType")}</label>
+            <select name="document_type" class="form-input" required>
+              <option value="Land Record">Land Record</option>
+              <option value="Identity Proof">Identity Proof</option>
+              <option value="Income Certificate">Income Certificate</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.documents.description")}</label>
+            <input type="text" name="description" class="form-input" />
+          </div>
+          <div class="form-group mt-2">
+            <label>${i18n.t("app.documents.file")}</label>
+            <input type="file" name="file" class="form-input" required />
+            <p class="file-upload-hint">PDF, JPG, PNG &bull; Max 10MB</p>
+          </div>
+          <div class="form-group mt-2">
+            <button type="submit" class="btn btn-primary w-full">${i18n.t("app.documents.uploadBtn")}</button>
+          </div>
+        </form>
+        <p class="mt-2 text-center"><a href="#/application/${appId}">${i18n.t("common.cancel")}</a></p>
+      </div>
+    `;
+  }
+
+  async function renderAdminUsers() {
+    if (currentUser.role !== "ADMIN") { window.location.hash = "#/dashboard"; return; }
+    let users;
+    try { users = await api.get("/users"); } catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
+    ROOT.innerHTML = `
+      <div style="max-width:900px;margin:1rem auto;padding:1rem;">
+        <h2>${i18n.t("admin.users.title")}</h2>
+        <div id="admin-users-alert"></div>
+        <table class="table">
+          <thead><tr><th>${i18n.t("admin.users.email")}</th><th>${i18n.t("admin.users.role")}</th><th>${i18n.t("admin.users.isActive")}</th><th>${i18n.t("app.actions")}</th></tr></thead>
+          <tbody>
+            ${users.map(u => `<tr>
+              <td>${escapeHtml(u.email)}</td>
+              <td>${i18n.t("role." + u.role)}</td>
+              <td>${u.is_active ? i18n.t("common.yes") : i18n.t("common.no")}</td>
+              <td>
+                <select class="form-input" data-action="change-role" data-user-id="${u.id}" style="width:auto;padding:0.25rem;">
+                  <option value="FARMER" ${u.role === "FARMER" ? "selected" : ""}>${i18n.t("role.FARMER")}</option>
+                  <option value="FIELD_OFFICER" ${u.role === "FIELD_OFFICER" ? "selected" : ""}>${i18n.t("role.FIELD_OFFICER")}</option>
+                  <option value="AGRICULTURE_OFFICER" ${u.role === "AGRICULTURE_OFFICER" ? "selected" : ""}>${i18n.t("role.AGRICULTURE_OFFICER")}</option>
+                  <option value="ADMIN" ${u.role === "ADMIN" ? "selected" : ""}>${i18n.t("role.ADMIN")}</option>
+                </select>
+                ${u.id !== currentUser.id && u.is_active ? `<button class="btn btn-sm btn-danger mt-2" data-action="deactivate-user" data-user-id="${u.id}">${i18n.t("admin.users.deactivate")}</button>` : ""}
+              </td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+        <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.cancel")}</a></p>
+      </div>
+    `;
+  }
+
+  async function renderAdminAudit() {
+    if (currentUser.role !== "ADMIN") { window.location.hash = "#/dashboard"; return; }
+    let logs;
+    try { logs = await api.get("/admin/audit-logs"); } catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
+    ROOT.innerHTML = `
+      <div style="max-width:1100px;margin:1rem auto;padding:1rem;">
+        <h2>${i18n.t("admin.audit.title")}</h2>
+        <table class="table">
+          <thead><tr><th>${i18n.t("admin.audit.user")}</th><th>${i18n.t("admin.audit.action")}</th><th>Entity</th><th>${i18n.t("admin.audit.time")}</th></tr></thead>
+          <tbody>
+            ${logs.map(l => `<tr>
+              <td>${l.user_id !== null ? "User #" + l.user_id : "System"}</td>
+              <td>${escapeHtml(l.action)}</td>
+              <td>${escapeHtml(l.entity_type)} #${l.entity_id}</td>
+              <td>${escapeHtml(formatDate(l.created_at))}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+        <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.cancel")}</a></p>
+      </div>
+    `;
+  }
+
+  async function renderAdminAllApps() {
+    if (currentUser.role !== "ADMIN") { window.location.hash = "#/dashboard"; return; }
+    let apps;
+    try { apps = await api.get("/admin/applications"); } catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
+    ROOT.innerHTML = `
+      <div style="max-width:1100px;margin:1rem auto;padding:1rem;">
+        <h2>${i18n.t("nav.applications")} (All)</h2>
+        <table class="table">
+          <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("app.form.district")}</th><th>${i18n.t("app.form.seedType")}</th><th>${i18n.t("app.form.quantity")}</th><th>${i18n.t("app.actions")}</th></tr></thead>
+          <tbody>
+            ${apps.map(a => `<tr>
+              <td>${escapeHtml(a.farmer_name)}</td>
+              <td>${badgeFor(a.status)}</td>
+              <td>${escapeHtml(a.district)}</td>
+              <td>${escapeHtml(a.seed_type)}</td>
+              <td>${a.quantity}</td>
+              <td><a href="#/application/${a.id}" class="btn btn-sm btn-outline">${i18n.t("common.view")}</a></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+        <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.cancel")}</a></p>
+      </div>
+    `;
+  }
+
+  // ---------- Event Delegation ----------
+  
+  function setupEventDelegation() {
+    // Form submissions
+    ROOT.addEventListener("submit", async (e) => {
+      const form = e.target.closest("form[data-form]");
+      if (!form) return;
+      e.preventDefault();
+      const formType = form.dataset.form;
+      const alertId = formType === "login" ? "login-alert" :
+                      formType === "register" ? "register-alert" :
+                      formType === "app-create" ? "app-create-alert" :
+                      formType === "app-edit" ? "app-edit-alert" :
+                      formType === "doc-upload" ? "doc-upload-alert" : null;
+      if (alertId) clearAlert(alertId);
+      
+      const fd = new FormData(form);
+      
+      try {
+        if (formType === "login") {
+          const formData = new URLSearchParams();
+          formData.append("username", fd.get("email"));
+          formData.append("password", fd.get("password"));
+          const res = await fetch(API_BASE + "/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: formData,
+          });
+          if (!res.ok) throw new Error(i18n.t("auth.invalidCredentials"));
+          const data = await res.json();
+          api.setToken(data.access_token);
+          const me = await api.get("/auth/me");
+          setAuth(me);
+          window.location.hash = "#/dashboard";
+        } else if (formType === "register") {
+          const password = fd.get("password");
+          if (password !== fd.get("confirm_password")) {
+            showAlert(alertId, "error", "Passwords do not match");
+            return;
+          }
+          await api.post("/auth/register", {
+            full_name: fd.get("full_name"),
+            email: fd.get("email"),
+            password,
+          });
+          showAlert(alertId, "success", i18n.t("auth.registrationSuccess"));
+          setTimeout(() => { window.location.hash = "#/login"; }, 1200);
+        } else if (formType === "app-create") {
+          await api.post("/applications", {
+            farmer_name: fd.get("farmer_name"),
+            village: fd.get("village"),
+            district: fd.get("district"),
+            seed_type: fd.get("seed_type"),
+            quantity: parseInt(fd.get("quantity"), 10),
+          });
+          showAlert(alertId, "success", i18n.t("common.success"));
+          setTimeout(() => { window.location.hash = "#/dashboard"; }, 1000);
+        } else if (formType === "app-edit") {
+          const appId = form.dataset.appId;
+          await api.put("/applications/" + appId, {
+            farmer_name: fd.get("farmer_name"),
+            village: fd.get("village"),
+            district: fd.get("district"),
+            seed_type: fd.get("seed_type"),
+            quantity: parseInt(fd.get("quantity"), 10),
+          });
+          showAlert(alertId, "success", i18n.t("common.success"));
+          setTimeout(() => { window.location.hash = "#/application/" + appId; }, 800);
+        } else if (formType === "doc-upload") {
+          await api.postForm("/documents/upload", fd);
+          showAlert(alertId, "success", i18n.t("common.success"));
+          const appId = fd.get("application_id");
+          setTimeout(() => { window.location.hash = "#/application/" + appId; }, 1000);
+        }
+      } catch (err) {
+        showAlert(alertId, "error", err.message || i18n.t("common.error"));
+      }
+    });
+    
+    // Button clicks
+    ROOT.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      
+      if (action === "submit-status") {
+        const appId = btn.dataset.appId;
+        const sel = document.getElementById("new-status");
+        const remarks = document.getElementById("remarks");
+        if (!sel) return;
+        const status = sel.value;
+        const reason = remarks ? remarks.value.trim() : "";
+        if ((status === "RETURNED" || status === "REJECTED") && !reason) {
+          alert(i18n.t(status === "RETURNED" ? "common.returnReasonRequired" : "common.rejectReason"));
+          return;
+        }
+        if (!confirm(i18n.t("common.confirmAction") + " " + i18n.t("status." + status) + "?")) return;
+        try {
+          await api.patch("/applications/" + appId + "/status", {
+            status,
+            remarks: status === "REJECTED" ? reason : (reason || undefined),
+            return_reason: status === "RETURNED" ? reason : undefined,
+          });
+          await render();
+        } catch (err) {
+          alert(err.message || i18n.t("common.error"));
+        }
+      } else if (action === "get-advice") {
+        const appId = btn.dataset.appId;
+        const box = document.getElementById("ai-advice-box");
+        if (box) box.innerHTML = `<div class="card mt-2" style="padding:1rem;"><div class="spinner"></div> ${i18n.t("ai.loading")}</div>`;
+        try {
+          const res = await api.get("/applications/" + appId + "/ai-advice");
+          if (!box) return;
+          if (res.ai_available) {
+            box.innerHTML = `<div class="card mt-2" style="padding:1rem;">
+              <h3>${i18n.t("ai.adviceTitle")}</h3>
+              <p class="file-upload-hint">${i18n.t("ai.provider")}: ${escapeHtml(res.provider || "")} &bull; ${i18n.t("ai.model")}: ${escapeHtml(res.model || "")}</p>
+              <pre style="white-space:pre-wrap;font-size:0.85rem;">${escapeHtml(res.advisory_text)}</pre>
+              <div class="ai-note">${escapeHtml(res.note)}</div>
+            </div>`;
+          } else {
+            box.innerHTML = `<div class="card mt-2" style="padding:1rem;"><div class="alert alert-error">${escapeHtml(res.advisory_text || i18n.t("ai.unavailable"))}</div></div>`;
+          }
+        } catch (err) {
+          if (box) box.innerHTML = `<div class="card mt-2" style="padding:1rem;"><div class="alert alert-error">${escapeHtml(err.message || i18n.t("common.error"))}</div></div>`;
+        }
+      } else if (action === "resubmit") {
+        const appId = btn.dataset.appId;
+        try {
+          await api.post("/applications/" + appId + "/resubmit", {});
+          alert(i18n.t("app.resubmitted"));
+          window.location.hash = "#/application/" + appId;
+          await render();
+        } catch (err) {
+          alert(err.message || i18n.t("common.error"));
+        }
+      } else if (action === "download-doc") {
+        const docId = btn.dataset.docId;
+        try {
+          await api.download("/documents/" + docId + "/download");
+        } catch (err) {
+          alert(err.message || i18n.t("common.error"));
+        }
+      } else if (action === "deactivate-user") {
+        const userId = btn.dataset.userId;
+        if (!confirm(i18n.t("admin.users.deactivate") + "?")) return;
+        try {
+          await api.patch("/users/" + userId + "/deactivate");
+          await render();
+        } catch (err) {
+          alert(err.message || i18n.t("common.error"));
+        }
+      }
+    });
+
+    // Select-based actions must listen for "change", not "click".
+    ROOT.addEventListener("change", async (e) => {
+      const select = e.target.closest('select[data-action="change-role"]');
+      if (!select) return;
+      try {
+        await api.patch("/users/" + select.dataset.userId, { role: select.value });
+        await render();
+      } catch (err) {
+        alert(err.message || i18n.t("common.error"));
+      }
+    });
+
+    // Static navigation elements live outside ROOT.
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest("[data-action]");
+      if (!target || ROOT.contains(target)) return;
+      const action = target.dataset.action;
+      if (action === "toggle-admin-dropdown") {
+        target.parentElement.classList.toggle("open");
+      } else if (action === "set-lang") {
+        i18n.setLang(target.dataset.lang);
+      } else if (action === "toggle-lang") {
+        i18n.setLang(i18n.getLang() === "en" ? "te" : "en");
+      } else if (action === "logout") {
+        handleLogout();
+      } else if (action === "nav-login") {
+        window.location.hash = "#/login";
+      }
+    });
+  }
+
+  // ---------- Router ----------
+
+  async function render() {
+    const hash = window.location.hash || "#/login";
+    const path = hash.split("?")[0];
+    const parts = path.slice(1).split("/");
+    const route = parts[0];
+    const id = parts[1];
+
+    clearAlert("login-alert");
+    clearAlert("register-alert");
+    clearAlert("app-create-alert");
+    clearAlert("doc-upload-alert");
+    clearAlert("detail-alert");
+
+    const publicRoutes = ["login", "register"];
+    if (!currentUser && !publicRoutes.includes(route)) {
+      window.location.hash = "#/login";
+      return;
+    }
+
+    try {
+      if (route === "login") renderLogin();
+      else if (route === "register") renderRegister();
+      else if (route === "dashboard") await renderDashboard();
+      else if (route === "application") {
+        if (id === "create") await renderApplicationCreate();
+        else if (id === "edit") await renderApplicationEdit(parseInt(parts[2], 10));
+        else if (id) await renderApplicationDetail(parseInt(id, 10));
+        else window.location.hash = "#/dashboard";
+      } else if (route === "documents") await renderDocumentUpload(parseInt(id, 10));
+      else if (route === "admin") {
+        const sub = parts[1];
+        if (sub === "users") await renderAdminUsers();
+        else if (sub === "audit") await renderAdminAudit();
+        else if (sub === "applications") await renderAdminAllApps();
+        else window.location.hash = "#/dashboard";
+      } else {
+        window.location.hash = "#/dashboard";
+      }
+    } catch (err) {
+      ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  window.appWindow = {
+    logout: handleLogout,
+  };
+
+  window.app = { init };
+
+  async function init() {
+    setupEventDelegation();
+    
+    // Language selector (handled by boot.js for static elements)
+    window.addEventListener("langchange", () => { updateLangButtons(); render(); });
+    window.addEventListener("hashchange", render);
+
+    // Check existing token
+    const t = api.token();
+    if (t) {
+      try {
+        const me = await api.get("/auth/me");
+        setAuth(me);
+      } catch (err) {
+        api.setToken(null);
+      }
+    }
+
+    updateLangButtons();
+    render();
+  }
+
+  function updateLangButtons() {
+    const enBtn = document.getElementById("lang-en");
+    const teBtn = document.getElementById("lang-te");
+    if (!enBtn || !teBtn) return;
+    if (i18n.getLang() === "en") { enBtn.classList.add("active"); teBtn.classList.remove("active"); }
+    else { teBtn.classList.add("active"); enBtn.classList.remove("active"); }
+  }
+
+  return { init };
+})();

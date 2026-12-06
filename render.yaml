@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: rythusahayak
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@rythusahayak.gov.in
+      - key: ADMIN_PASSWORD
+        value: Demo@12345
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: DEMO_PASSWORD
+        value: Demo@12345
+      - key: DATABASE_URL
+        value: sqlite:///./rythusahayak.db
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: LLM_PRIMARY_PROVIDER
+        value: openrouter
+      # Add your free OpenRouter key in the Render dashboard (never commit it).
+      - key: OPENROUTER_API_KEY
+        sync: false
