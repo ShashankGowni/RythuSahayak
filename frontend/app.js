@@ -420,7 +420,7 @@ const app = (() => {
           </div>
           <div class="form-group mt-2">
             <label>${i18n.t("register.phone")}</label>
-            <input type="tel" name="phone_number" class="form-input" placeholder="+91 98765 43210" />
+            <input type="tel" name="phone_number" class="form-input" placeholder="+91 98765 43210" required />
             <p class="file-upload-hint">${i18n.t("register.phoneHint")}</p>
           </div>
           <div class="form-group mt-2">

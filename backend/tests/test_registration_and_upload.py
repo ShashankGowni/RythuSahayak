@@ -60,13 +60,12 @@ def test_registration_with_phone_and_public_otp(client, db, monkeypatch):
     assert me["phone_verified"] is True
 
 
-def test_registration_without_phone_has_no_otp(client, db):
+def test_registration_without_phone_is_rejected(client, db):
     r = client.post(
         "/api/v1/auth/register",
         json={"full_name": "Ramu", "email": "ramu2@test.com", "password": "Ramu1234"},
     )
-    assert r.status_code == 201, r.text
-    assert r.json()["dev_otp"] is None
+    assert r.status_code == 422, r.text
 
 
 def test_invalid_phone_rejected_on_registration(client, db):

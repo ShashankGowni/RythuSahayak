@@ -62,6 +62,7 @@ def test_rate_limiting_register(client, db):
                 "full_name": f"User {i}",
                 "email": f"ratelimit{i}@test.com",
                 "password": "Pass1234",
+                "phone_number": f"98765{i:05d}",
             },
         )
         statuses.append(r.status_code)

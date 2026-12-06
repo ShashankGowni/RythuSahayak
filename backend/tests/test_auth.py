@@ -4,20 +4,31 @@ from tests.conftest import create_user, login, auth_headers
 def test_register_farmer(client, db):
     r = client.post(
         "/api/v1/auth/register",
-        json={"full_name": "Ramu", "email": "ramu@test.com", "password": "Ramu1234"},
+        json={
+            "full_name": "Ramu",
+            "email": "ramu@test.com",
+            "password": "Ramu1234",
+            "phone_number": "9876543210",
+        },
     )
     assert r.status_code == 201, r.text
     data = r.json()
     assert data["email"] == "ramu@test.com"
     assert data["role"] == "FARMER"
     assert data["is_active"] is True
+    assert data["phone_number"] == "9876543210"
 
 
 def test_register_duplicate_email(client, db):
     create_user(db, "Ramu", "ramu@test.com", "Ramu123")
     r = client.post(
         "/api/v1/auth/register",
-        json={"full_name": "Ramu2", "email": "ramu@test.com", "password": "Ramu1234"},
+        json={
+            "full_name": "Ramu2",
+            "email": "ramu@test.com",
+            "password": "Ramu1234",
+            "phone_number": "9876543210",
+        },
     )
     assert r.status_code == 400
 
@@ -25,7 +36,12 @@ def test_register_duplicate_email(client, db):
 def test_register_weak_password(client, db):
     r = client.post(
         "/api/v1/auth/register",
-        json={"full_name": "Ramu", "email": "ramu@test.com", "password": "weak"},
+        json={
+            "full_name": "Ramu",
+            "email": "ramu@test.com",
+            "password": "weak",
+            "phone_number": "9876543210",
+        },
     )
     assert r.status_code == 422, r.text
 

@@ -10,7 +10,7 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-    phone_number: Optional[str] = Field(default=None, max_length=20)
+    phone_number: str = Field(min_length=10, max_length=20)
 
     @field_validator("password")
     @classmethod
@@ -21,9 +21,7 @@ class UserCreate(BaseModel):
 
     @field_validator("phone_number")
     @classmethod
-    def valid_phone(cls, value: Optional[str]) -> Optional[str]:
-        if value is None or not value.strip():
-            return None
+    def valid_phone(cls, value: str) -> str:
         cleaned = re.sub(r"[\s-]", "", value)
         if not re.fullmatch(r"\+?\d{10,15}", cleaned):
             raise ValueError("Enter a valid phone number with 10-15 digits")

@@ -158,6 +158,8 @@ def test_role_escalation_register_ignored(client, db):
             "full_name": "Evil",
             "email": "evil@test.com",
             "password": "Evil1234",
+            "phone_number": "9876543210",
+            "role": "ADMIN",
         },
     )
     assert r.status_code == 201
