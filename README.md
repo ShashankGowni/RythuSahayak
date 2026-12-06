@@ -13,7 +13,21 @@ A bilingual (Telugu / English) workflow application for **subsidised seed distri
 > | Agriculture Officer | `agri@rythusahayak.gov.in` |
 > | Admin | `admin@rythusahayak.gov.in` |
 >
-> See **[DEMO_GUIDE.md](DEMO_GUIDE.md)** for the full role-by-role test script, demo data and video walkthrough plan.
+---
+
+## Testing the demo (role by role)
+
+The demo seed creates six applications, one in every state. Log out and back in as each role:
+
+| Step | Login | What to do |
+|---|---|---|
+| 1 | Farmer | Open a **RETURNED** application, edit it and resubmit; upload a PDF; create a new application |
+| 2 | Field Officer | Open a **SUBMITTED** application, click **Get AI advice**, then verify, return with a reason, or reject |
+| 3 | Agriculture Officer | Open a **VERIFIED** application, get AI advice, then approve or return |
+| 4 | Admin | Open an **APPROVED** application and complete distribution; check User Management and Audit Logs |
+| 5 | Farmer | Reopen the same application: the History shows every officer action |
+
+Toggle **EN / TE** in the navbar to test the Telugu UI. The submission order is: GitHub repository link, live URL, and login credentials for each role.
 
 ---
 
