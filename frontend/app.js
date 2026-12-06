@@ -628,50 +628,50 @@ const app = (() => {
       catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
     }
     const firstFarmer = farmers[0];
+    // Officers pick the farmer once (the name is derived from it); farmers type their own name.
     const farmerField = isOfficer
-      ? `<div class="form-group">
-           <label>${i18n.t("app.form.farmerName")}</label>
+      ? `<div class="form-field span-2">
+           <label>${i18n.t("app.form.farmer")}</label>
            <select name="farmer_id" id="farmer-select" class="form-input" required>
-             ${farmers.map(f => `<option value="${f.id}" data-name="${escapeHtml(f.full_name)}">${escapeHtml(f.full_name)} (${escapeHtml(f.email)})</option>`).join("")}
+             ${farmers.map(f => `<option value="${f.id}" data-name="${escapeHtml(f.full_name)}">${escapeHtml(f.full_name)} · ${escapeHtml(f.email)}</option>`).join("")}
            </select>
+           <input type="hidden" name="farmer_name" value="${escapeHtml(firstFarmer ? firstFarmer.full_name : "")}" />
            <p class="file-upload-hint">${i18n.t("app.assistedMode")}</p>
          </div>`
-      : `<div class="form-group">
+      : `<div class="form-field span-2">
            <label>${i18n.t("app.form.farmerName")}</label>
            <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(currentUser.full_name)}" required />
          </div>`;
 
     ROOT.innerHTML = `
-      <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
+      <div class="card form-card">
         <h2>${i18n.t("app.createApplication")}</h2>
         <div id="app-create-alert"></div>
         <form id="app-create-form" data-form="app-create">
-          ${farmerField}
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.farmerName")} (${i18n.t("app.form.asPrinted")})</label>
-            <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(firstFarmer ? firstFarmer.full_name : currentUser.full_name)}" required />
+          <div class="form-grid">
+            ${farmerField}
+            <div class="form-field">
+              <label>${i18n.t("app.form.village")}</label>
+              <input type="text" name="village" class="form-input" required />
+            </div>
+            <div class="form-field">
+              <label>${i18n.t("app.form.district")}</label>
+              <input type="text" name="district" class="form-input" required />
+            </div>
+            <div class="form-field">
+              <label>${i18n.t("app.form.seedType")}</label>
+              <input type="text" name="seed_type" class="form-input" required />
+            </div>
+            <div class="form-field">
+              <label>${i18n.t("app.form.quantity")}</label>
+              <input type="number" name="quantity" class="form-input" value="1" min="1" required />
+            </div>
           </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.village")}</label>
-            <input type="text" name="village" class="form-input" required />
-          </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.district")}</label>
-            <input type="text" name="district" class="form-input" required />
-          </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.seedType")}</label>
-            <input type="text" name="seed_type" class="form-input" required />
-          </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.quantity")}</label>
-            <input type="number" name="quantity" class="form-input" value="1" min="1" required />
-          </div>
-          <div class="form-group mt-2">
-            <button type="submit" class="btn btn-primary w-full">${i18n.t("app.form.submit")}</button>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">${i18n.t("app.form.submit")}</button>
+            <a href="#/dashboard" class="btn btn-outline">${i18n.t("common.cancel")}</a>
           </div>
         </form>
-        <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.cancel")}</a></p>
       </div>
     `;
   }
@@ -883,38 +883,40 @@ const app = (() => {
       window.location.hash = "#/application/" + id; return;
     }
     ROOT.innerHTML = `
-      <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
+      <div class="card form-card">
         <h2>${i18n.t("app.editDetails")}</h2>
         <div id="app-edit-alert"></div>
         ${isOfficer ? `<div class="alert alert-warn">${i18n.t("app.officerEditing")}</div>` : ""}
         ${appData.return_reason ? `<div class="alert alert-error">${i18n.t("app.returnReason")}: ${escapeHtml(appData.return_reason)}</div>` : ""}
         <form id="app-edit-form" data-form="app-edit" data-app-id="${id}">
-          <div class="form-group">
-            <label>${i18n.t("app.form.farmerName")}</label>
-            <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(appData.farmer_name)}" required />
+          <div class="form-grid">
+            <div class="form-field span-2">
+              <label>${i18n.t("app.form.farmerName")}</label>
+              <input type="text" name="farmer_name" class="form-input" value="${escapeHtml(appData.farmer_name)}" required />
+            </div>
+            <div class="form-field">
+              <label>${i18n.t("app.form.village")}</label>
+              <input type="text" name="village" class="form-input" value="${escapeHtml(appData.village)}" required />
+            </div>
+            <div class="form-field">
+              <label>${i18n.t("app.form.district")}</label>
+              <input type="text" name="district" class="form-input" value="${escapeHtml(appData.district)}" required />
+            </div>
+            <div class="form-field">
+              <label>${i18n.t("app.form.seedType")}</label>
+              <input type="text" name="seed_type" class="form-input" value="${escapeHtml(appData.seed_type)}" required />
+            </div>
+            <div class="form-field">
+              <label>${i18n.t("app.form.quantity")}</label>
+              <input type="number" name="quantity" class="form-input" value="${appData.quantity}" min="1" required />
+            </div>
           </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.village")}</label>
-            <input type="text" name="village" class="form-input" value="${escapeHtml(appData.village)}" required />
-          </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.district")}</label>
-            <input type="text" name="district" class="form-input" value="${escapeHtml(appData.district)}" required />
-          </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.seedType")}</label>
-            <input type="text" name="seed_type" class="form-input" value="${escapeHtml(appData.seed_type)}" required />
-          </div>
-          <div class="form-group mt-2">
-            <label>${i18n.t("app.form.quantity")}</label>
-            <input type="number" name="quantity" class="form-input" value="${appData.quantity}" min="1" required />
-          </div>
-          <div class="form-group mt-2 flex gap-2">
+          <div class="form-actions">
             <button type="submit" class="btn btn-primary">${i18n.t("common.save")}</button>
             ${!isOfficer ? `<button type="button" class="btn btn-outline" data-action="resubmit" data-app-id="${id}">${i18n.t("app.resubmit")}</button>` : ""}
+            <a href="#/application/${id}" class="btn btn-outline">${i18n.t("common.back")}</a>
           </div>
         </form>
-        <p class="mt-2 text-center"><a href="#/application/${id}">${i18n.t("common.back")}</a></p>
       </div>
     `;
   }

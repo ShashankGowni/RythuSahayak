@@ -124,6 +124,19 @@ body {
 .auth-card h2 { margin-bottom: 0.5rem; }
 .auth-card .muted { margin-bottom: 0.75rem; }
 
+/* ---------- Forms ---------- */
+.form-card { max-width: 680px; margin: 2rem auto; padding: 1.5rem; }
+.form-card h2 { margin-bottom: 1rem; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; }
+.form-field { display: flex; flex-direction: column; min-width: 0; }
+.form-field.span-2 { grid-column: 1 / -1; }
+.form-field label { margin-bottom: 0.35rem; }
+.form-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.25rem; }
+@media (max-width: 560px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .form-card { margin: 1rem; padding: 1rem; }
+}
+
 /* ---------- AI advisory output ---------- */
 .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .ai-chip { font-size: 0.72rem; background: #eef2ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 0.15rem 0.5rem; border-radius: 9999px; }
