@@ -37,22 +37,22 @@ ACTIONABLE = {
 ACTIVE_STATUSES = ("RETURNED", "SUBMITTED", "VERIFIED", "APPROVED")
 
 REASONS = {
-    ("FARMER", "RETURNED"): "Returned for correction; your action required",
+    ("FARMER", "RETURNED"): "Correct the application and resubmit",
     ("FARMER", "SUBMITTED"): "Submitted; awaiting field verification",
     ("FARMER", "VERIFIED"): "Verified; awaiting agriculture approval",
     ("FARMER", "APPROVED"): "Approved; awaiting seed distribution",
     ("FIELD_OFFICER", "SUBMITTED"): "Awaiting your field verification",
-    ("FIELD_OFFICER", "RETURNED"): "Returned to farmer for correction",
+    ("FIELD_OFFICER", "RETURNED"): "Waiting for the farmer to resubmit",
     ("FIELD_OFFICER", "VERIFIED"): "Verified; awaiting agriculture approval",
     ("FIELD_OFFICER", "APPROVED"): "Approved; awaiting distribution",
     ("AGRICULTURE_OFFICER", "VERIFIED"): "Awaiting your approval decision",
     ("AGRICULTURE_OFFICER", "SUBMITTED"): "Awaiting field verification",
-    ("AGRICULTURE_OFFICER", "RETURNED"): "Returned to farmer for correction",
+    ("AGRICULTURE_OFFICER", "RETURNED"): "Waiting for the farmer to resubmit",
     ("AGRICULTURE_OFFICER", "APPROVED"): "Approved; awaiting distribution",
     ("ADMIN", "APPROVED"): "Awaiting your seed distribution",
     ("ADMIN", "VERIFIED"): "Awaiting agriculture approval",
     ("ADMIN", "SUBMITTED"): "Awaiting field verification",
-    ("ADMIN", "RETURNED"): "Returned to farmer for correction",
+    ("ADMIN", "RETURNED"): "Waiting for the farmer to resubmit",
 }
 
 
@@ -67,7 +67,7 @@ def _priority_reason(status: str, role: str) -> str:
     return REASONS.get(
         (role, status),
         {
-            "RETURNED": "Returned for correction",
+            "RETURNED": "Waiting for the farmer to resubmit",
             "SUBMITTED": "Awaiting field verification",
             "VERIFIED": "Awaiting agriculture approval",
             "APPROVED": "Awaiting seed distribution",
