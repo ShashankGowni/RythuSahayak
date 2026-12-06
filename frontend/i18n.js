@@ -203,6 +203,8 @@ const i18n = (() => {
       "app.closedRejected": "Rejected - no further action possible.",
       "app.approvedByMistake": "Approved by mistake? Only an admin can return or reject it at this stage.",
       "app.editLocked": "Details can only be edited while the application is Submitted or Returned.",
+      "app.reopen": "Reopen application",
+      "app.reopenReason": "Reason for reopening (required)",
     },
     te: {
       "app.title": "రైథుసహాయక్",
@@ -407,6 +409,8 @@ const i18n = (() => {
       "app.closedRejected": "తిరస్కరించబడింది - ఇక చర్య సాధ్యం కాదు.",
       "app.approvedByMistake": "పొరపాటున ఆమోదించారా? ఈ దశలో అడ్మిన్ మాత్రమే దాన్ని తిరిగి పంపగలరు లేదా తిరస్కరించగలరు.",
       "app.editLocked": "దరఖాస్తు సమర్పించబడిన లేదా తిరిగి పంపబడిన స్థితిలో మాత్రమే వివరాలు సవరించగలరు.",
+      "app.reopen": "దరఖాస్తును తిరిగి తెరువు",
+      "app.reopenReason": "తిరిగి తెరవడానికి కారణం (అవసరం)",
     },
   };
 

@@ -39,13 +39,14 @@ ALLOWED_TRANSITIONS = {
     "APPROVED": ["COMPLETED", "RETURNED", "REJECTED"],
     "RETURNED": ["SUBMITTED"],
     "COMPLETED": [],
-    "REJECTED": [],
+    # Admin-only appeal path: a rejected application can be reopened.
+    "REJECTED": ["SUBMITTED"],
 }
 
 ROLE_ALLOWED_ACTIONS = {
     "FIELD_OFFICER": ["SUBMITTED"],
     "AGRICULTURE_OFFICER": ["VERIFIED"],
-    "ADMIN": ["APPROVED"],
+    "ADMIN": ["APPROVED", "REJECTED"],
 }
 
 
@@ -359,6 +360,13 @@ def update_application_status(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="A reason is required to reject an application",
+        )
+
+    # Reopening a rejected application (admin-only) also requires a reason.
+    if current_status == "REJECTED" and not (status_update.remarks or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A reason is required to reopen a rejected application",
         )
 
     allowed_current_statuses = ROLE_ALLOWED_ACTIONS.get(current_user.role, [])

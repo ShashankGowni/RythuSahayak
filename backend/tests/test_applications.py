@@ -121,6 +121,56 @@ def test_workflow_rejection_at_any_stage(client, db):
     assert r.status_code == 400
 
 
+def test_admin_can_reopen_rejected_application(client, db):
+    farmer = create_user(db, "Farmer", "f@test.com", "Pass123")
+    fo = create_user(db, "Field Officer", "fo@test.com", "Pass123", role="FIELD_OFFICER")
+    admin = create_user(db, "Admin", "admin@test.com", "Admin123", role="ADMIN")
+    fh = _headers(client, "f@test.com", "Pass123")
+    foh = _headers(client, "fo@test.com", "Pass123")
+    adh = _headers(client, "admin@test.com", "Admin123")
+
+    app_id = _create_app(client, fh)["id"]
+    r = client.patch(
+        f"/api/v1/applications/{app_id}/status",
+        json={"status": "REJECTED", "remarks": "Ineligible"},
+        headers=foh,
+    )
+    assert r.status_code == 200, r.text
+
+    # Reopen requires a reason
+    r = client.patch(
+        f"/api/v1/applications/{app_id}/status",
+        json={"status": "SUBMITTED"},
+        headers=adh,
+    )
+    assert r.status_code == 400
+
+    # A field officer cannot reopen (only admin can act on REJECTED)
+    r = client.patch(
+        f"/api/v1/applications/{app_id}/status",
+        json={"status": "SUBMITTED", "remarks": "Trying to reopen"},
+        headers=foh,
+    )
+    assert r.status_code == 403
+
+    # Admin reopens with a reason
+    r = client.patch(
+        f"/api/v1/applications/{app_id}/status",
+        json={"status": "SUBMITTED", "remarks": "Appeal accepted; land record re-verified"},
+        headers=adh,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "SUBMITTED"
+
+    # Everything is preserved in the history
+    r = client.get(f"/api/v1/applications/{app_id}/history", headers=fh)
+    statuses = [
+        h["new_values"] for h in r.json() if h["action"] == "STATUS_CHANGE"
+    ]
+    assert any("REJECTED" in s for s in statuses)
+    assert any("SUBMITTED" in s and "Appeal accepted" in s for s in statuses)
+
+
 def test_invalid_transition(client, db):
     farmer = create_user(db, "Farmer", "f@test.com", "Pass123")
     ao = create_user(db, "Agri Officer", "ao@test.com", "Pass123", role="AGRICULTURE_OFFICER")

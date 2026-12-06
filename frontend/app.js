@@ -818,6 +818,23 @@ const app = (() => {
           <button class="btn btn-outline" data-action="get-advice" data-app-id="${id}">${i18n.t("ai.getAdvice")}</button>
         </div>
       `;
+    } else if (role === "ADMIN" && s === "REJECTED") {
+      statusActions = `
+        <div class="form-group mt-2">
+          <label>${i18n.t("app.reopen")}</label>
+          <select id="new-status" class="form-input">
+            <option value="SUBMITTED">${i18n.t("status.SUBMITTED")}</option>
+          </select>
+        </div>
+        <div class="form-group mt-2">
+          <label>${i18n.t("app.reopenReason")}</label>
+          <textarea id="remarks" class="form-input" rows="2"></textarea>
+        </div>
+        <div class="mt-2 flex gap-2">
+          <button class="btn btn-primary" data-action="submit-status" data-app-id="${id}">${i18n.t("app.reopen")}</button>
+          <button class="btn btn-outline" data-action="get-advice" data-app-id="${id}">${i18n.t("ai.getAdvice")}</button>
+        </div>
+      `;
     } else if (role === "FARMER" && s === "SUBMITTED") {
       statusActions = `
         <div class="mt-2 flex gap-2">
