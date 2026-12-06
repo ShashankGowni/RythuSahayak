@@ -82,13 +82,18 @@ def upload_document(
             status_code=status.HTTP_404_NOT_FOUND, detail="Application not found"
         )
 
-    if (
-        current_user.role == "FARMER"
-        and application.farmer_id != current_user.id
-    ):
+    if current_user.role == "FARMER":
+        if application.farmer_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not authorized to upload documents for this application",
+            )
+    elif current_user.role != "FIELD_OFFICER":
+        # The field officer is the one who meets the farmer; other officers
+        # can review documents but not upload on the farmer's behalf.
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to upload documents for this application",
+            detail="Only the field officer can upload documents on a farmer's behalf",
         )
 
     validate_upload_file(file)

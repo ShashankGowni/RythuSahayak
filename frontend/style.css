@@ -69,6 +69,11 @@ body {
 .table th { background: #f9fafb; font-weight: 600; color: #374151; white-space: nowrap; }
 .table td .btn, .table .badge { white-space: nowrap; }
 .table td .btn + .btn { margin-left: 0.25rem; }
+.table tbody tr:hover { background: #f9fafb; }
+.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table th.actions-col, .table td.actions-col { text-align: right; }
+.table-apps td.actions-col .btn { margin-left: 0.25rem; }
+.table-apps td { max-width: 260px; }
 .table tr:last-child td { border-bottom: none; }
 .empty-state { text-align: center; padding: 3rem 1rem; color: #6b7280; }
 .navbar { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-bottom: 1px solid #e5e7eb; background: #fff; }

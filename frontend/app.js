@@ -560,9 +560,9 @@ const app = (() => {
           <td><a href="#/application/${a.id}" class="strong-link">${escapeHtml(a.farmer_name)}</a></td>
           <td>${escapeHtml(a.village)}, ${escapeHtml(a.district)}</td>
           <td>${escapeHtml(a.seed_type)}</td>
-          <td>${a.quantity}</td>
+          <td class="num">${a.quantity}</td>
           <td>${badgeFor(a.status)}</td>
-          <td>${actionButtons}</td>
+          <td class="actions-col">${actionButtons}</td>
         </tr>`;
       }).join("");
 
@@ -571,14 +571,14 @@ const app = (() => {
       } else {
         listHtml = `
           <div class="table-wrap">
-            <table class="table" id="app-table">
+            <table class="table table-apps" id="app-table">
               <thead><tr>
                 <th>${i18n.t("app.form.farmerName")}</th>
                 <th>${i18n.t("common.location")}</th>
                 <th>${i18n.t("app.form.seedType")}</th>
-                <th>${i18n.t("app.form.quantity")}</th>
+                <th class="num">${i18n.t("app.form.quantity")}</th>
                 <th>${i18n.t("app.status")}</th>
-                <th>${i18n.t("app.actions")}</th>
+                <th class="actions-col">${i18n.t("app.actions")}</th>
               </tr></thead>
               <tbody>${rows}</tbody>
             </table>
@@ -748,7 +748,7 @@ const app = (() => {
     const role = currentUser.role;
     const s = appData.status;
     const officerCanUpload =
-      ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(role) &&
+      role === "FIELD_OFFICER" &&
       ["SUBMITTED", "VERIFIED", "APPROVED", "RETURNED"].includes(s);
     let statusActions = "";
 
@@ -995,17 +995,17 @@ const app = (() => {
 
   async function renderDocumentUpload(appId) {
     if (!currentUser) { window.location.hash = "#/login"; return; }
-    const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
-    if (!isOfficer && currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+    const isFieldOfficer = currentUser.role === "FIELD_OFFICER";
+    if (!isFieldOfficer && currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
     let appData;
     try { appData = await api.get("/applications/" + appId); } catch (err) { window.location.hash = "#/dashboard"; return; }
-    if (!isOfficer && appData.farmer_id !== currentUser.id) { window.location.hash = "#/dashboard"; return; }
+    if (!isFieldOfficer && appData.farmer_id !== currentUser.id) { window.location.hash = "#/dashboard"; return; }
 
     ROOT.innerHTML = `
       <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
         <h2>${i18n.t("app.documents.upload")}</h2>
         <p class="muted">${i18n.t("app.form.farmerName")}: <strong>${escapeHtml(appData.farmer_name)}</strong> &middot; ${i18n.t("app.status")}: ${badgeFor(appData.status)}</p>
-        ${isOfficer && currentUser.role !== "FARMER" ? `<div class="alert alert-warn">${i18n.t("app.documents.onBehalf")}</div>` : ""}
+        ${isFieldOfficer ? `<div class="alert alert-warn">${i18n.t("app.documents.onBehalf")}</div>` : ""}
         <div id="doc-upload-alert"></div>
         <form id="doc-upload-form" data-form="doc-upload" enctype="multipart/form-data">
           <input type="hidden" name="application_id" value="${appId}" />
@@ -1071,8 +1071,8 @@ const app = (() => {
           </div>` : `<div class="empty-state">${i18n.t("officer.noRequests")}</div>`}
         </div>
 
-        <table class="table">
-          <thead><tr><th>${i18n.t("admin.users.email")}</th><th>${i18n.t("admin.users.role")}</th><th>${i18n.t("admin.users.isActive")}</th><th>${i18n.t("app.actions")}</th></tr></thead>
+        <table class="table table-apps">
+          <thead><tr><th>${i18n.t("admin.users.email")}</th><th>${i18n.t("admin.users.role")}</th><th>${i18n.t("admin.users.isActive")}</th><th class="actions-col">${i18n.t("app.actions")}</th></tr></thead>
           <tbody>
             ${users.map(u => `<tr>
               <td>${escapeHtml(u.email)}</td>
@@ -1125,19 +1125,21 @@ const app = (() => {
     ROOT.innerHTML = `
       <div style="max-width:1100px;margin:1rem auto;padding:1rem;">
         <h2>${i18n.t("nav.applications")} (All)</h2>
-        <table class="table">
-          <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("app.form.district")}</th><th>${i18n.t("app.form.seedType")}</th><th>${i18n.t("app.form.quantity")}</th><th>${i18n.t("app.actions")}</th></tr></thead>
-          <tbody>
-            ${apps.map(a => `<tr>
-              <td>${escapeHtml(a.farmer_name)}</td>
-              <td>${badgeFor(a.status)}</td>
-              <td>${escapeHtml(a.district)}</td>
-              <td>${escapeHtml(a.seed_type)}</td>
-              <td>${a.quantity}</td>
-              <td><a href="#/application/${a.id}" class="btn btn-sm btn-outline">${i18n.t("common.view")}</a></td>
-            </tr>`).join("")}
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="table table-apps">
+            <thead><tr><th>${i18n.t("app.form.farmerName")}</th><th>${i18n.t("app.status")}</th><th>${i18n.t("app.form.district")}</th><th>${i18n.t("app.form.seedType")}</th><th class="num">${i18n.t("app.form.quantity")}</th><th class="actions-col">${i18n.t("app.actions")}</th></tr></thead>
+            <tbody>
+              ${apps.map(a => `<tr>
+                <td>${escapeHtml(a.farmer_name)}</td>
+                <td>${badgeFor(a.status)}</td>
+                <td>${escapeHtml(a.district)}</td>
+                <td>${escapeHtml(a.seed_type)}</td>
+                <td class="num">${a.quantity}</td>
+                <td class="actions-col"><a href="#/application/${a.id}" class="btn btn-sm btn-outline">${i18n.t("common.view")}</a></td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
         <p class="mt-2 text-center"><a href="#/dashboard">${i18n.t("common.cancel")}</a></p>
       </div>
     `;
