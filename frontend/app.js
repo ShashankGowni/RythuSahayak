@@ -52,17 +52,26 @@ const app = (() => {
     currentUser = user;
     const navApps = document.getElementById("nav-apps-link");
     const adminDrop = document.getElementById("admin-dropdown");
+    const navLoginBtn = document.getElementById("nav-login");
+    const navLogoutMobile = document.getElementById("nav-logout-mobile");
+    const navDashMobile = document.getElementById("nav-dashboard-mobile");
     if (user) {
       navUser.textContent = escapeHtml(user.full_name);
       navRole.textContent = "(" + i18n.t("role." + user.role) + ")";
       navRole.className = "role-chip";
       navGuest.classList.add("hidden");
       navLogout.classList.remove("hidden");
+      if (navLoginBtn) navLoginBtn.classList.add("hidden");
+      if (navLogoutMobile) navLogoutMobile.classList.remove("hidden");
+      if (navDashMobile) navDashMobile.classList.remove("hidden");
       if (navApps) navApps.classList.remove("hidden");
       if (adminDrop) adminDrop.classList.toggle("hidden", user.role !== "ADMIN");
     } else {
       if (navGuest) navGuest.classList.remove("hidden");
       navLogout.classList.add("hidden");
+      if (navLoginBtn) navLoginBtn.classList.remove("hidden");
+      if (navLogoutMobile) navLogoutMobile.classList.add("hidden");
+      if (navDashMobile) navDashMobile.classList.add("hidden");
       if (navApps) navApps.classList.add("hidden");
       if (adminDrop) adminDrop.classList.add("hidden");
     }
@@ -73,6 +82,12 @@ const app = (() => {
     currentUser = null;
     navGuest.classList.remove("hidden");
     navLogout.classList.add("hidden");
+    const navLoginBtn = document.getElementById("nav-login");
+    const navLogoutMobile = document.getElementById("nav-logout-mobile");
+    const navDashMobile = document.getElementById("nav-dashboard-mobile");
+    if (navLoginBtn) navLoginBtn.classList.remove("hidden");
+    if (navLogoutMobile) navLogoutMobile.classList.add("hidden");
+    if (navDashMobile) navDashMobile.classList.add("hidden");
     window.location.hash = "#/login";
     render();
   }

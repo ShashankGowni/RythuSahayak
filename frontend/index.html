@@ -23,7 +23,7 @@
       </div>
       <a href="#/dashboard" class="btn btn-outline btn-sm">Dashboard</a>
       <a href="#/applications" class="btn btn-outline btn-sm hidden" id="nav-apps-link">Applications</a>
-      <div class="dropdown" id="admin-dropdown">
+      <div class="dropdown hidden" id="admin-dropdown">
         <button class="btn btn-outline btn-sm" data-action="toggle-admin-dropdown">Admin ▾</button>
         <div class="dropdown-menu">
           <a href="#/admin/users" class="dropdown-item">User Management</a>
@@ -41,7 +41,9 @@
       <a href="#/" data-action="logout" class="btn btn-danger btn-sm hidden" id="nav-logout">Logout</a>
     </div>
     <div class="md:hidden flex items-center gap-2">
+      <a href="#/dashboard" id="nav-dashboard-mobile" class="btn btn-outline btn-sm hidden">Dashboard</a>
       <button id="nav-login" class="btn btn-outline btn-sm" data-action="nav-login">Login</button>
+      <button id="nav-logout-mobile" class="btn btn-outline btn-sm hidden" data-action="logout">Logout</button>
       <button id="lang-toggle-mobile" class="btn btn-outline btn-sm" data-action="toggle-lang">EN/TE</button>
     </div>
   </nav>
