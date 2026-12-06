@@ -1,7 +1,11 @@
+import re
+import secrets
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+
+from app.core.security import hash_password
 
 from app.api.deps import (
     get_db,
@@ -66,6 +70,59 @@ def log_audit(
     db.commit()
 
 
+def _normalise_phone(phone: Optional[str]) -> Optional[str]:
+    if not phone:
+        return None
+    cleaned = re.sub(r"[\s-]", "", phone.strip())
+    return cleaned or None
+
+
+def _find_or_create_farmer(
+    db: Session,
+    name: str,
+    phone: Optional[str] = None,
+    email: Optional[str] = None,
+) -> int:
+    """Assisted mode: link the application to an existing farmer (matched by
+    phone or email) or create the farmer account on the spot."""
+    phone = _normalise_phone(phone)
+    target = None
+    if phone:
+        target = (
+            db.query(User)
+            .filter(User.role == "FARMER", User.phone_number == phone)
+            .first()
+        )
+    if target is None and email:
+        target = db.query(User).filter(User.email == email).first()
+    if target is not None:
+        return target.id
+
+    account_email = email or (
+        f"farmer-{phone.lstrip('+')}@rythusahayak.local"
+        if phone
+        else f"farmer-{secrets.token_hex(4)}@rythusahayak.local"
+    )
+    existing = db.query(User).filter(User.email == account_email).first()
+    if existing is not None:
+        return existing.id
+
+    farmer = User(
+        full_name=name,
+        email=account_email,
+        # Unusable random password: the farmer can set one via "forgot password"
+        # once a real email is added by an officer or admin.
+        hashed_password=hash_password(secrets.token_urlsafe(32)),
+        role="FARMER",
+        is_active=True,
+        phone_number=phone,
+    )
+    db.add(farmer)
+    db.commit()
+    db.refresh(farmer)
+    return farmer.id
+
+
 def check_ownership_or_admin(
     application: Application, current_user: User
 ):
@@ -105,12 +162,7 @@ def create_application(
     farmer's behalf (assisted mode) when the farmer visits the office."""
     if current_user.role == "FARMER":
         farmer_id = current_user.id
-    else:
-        if application.farmer_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="farmer_id is required when creating an application on a farmer's behalf",
-            )
+    elif application.farmer_id is not None:
         target = db.query(User).filter(User.id == application.farmer_id).first()
         if target is None or target.role != "FARMER":
             raise HTTPException(
@@ -118,6 +170,14 @@ def create_application(
                 detail="Selected user is not a farmer",
             )
         farmer_id = target.id
+    else:
+        # Assisted mode: find the farmer by phone, or create the account now.
+        farmer_id = _find_or_create_farmer(
+            db,
+            name=application.farmer_name,
+            phone=application.farmer_phone,
+            email=application.farmer_email,
+        )
 
     new_application = Application(
         farmer_id=farmer_id,
@@ -139,12 +199,15 @@ def create_application(
         "Application",
         entity_id=new_application.id,
         new_values={
+            "farmer_id": new_application.farmer_id,
             "farmer_name": new_application.farmer_name,
             "village": new_application.village,
             "district": new_application.district,
             "seed_type": new_application.seed_type,
             "quantity": new_application.quantity,
             "status": new_application.status,
+            "created_by_role": current_user.role,
+            "assisted": current_user.role != "FARMER",
         },
     )
     return new_application

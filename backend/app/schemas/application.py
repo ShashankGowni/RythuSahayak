@@ -21,6 +21,9 @@ class ApplicationCreate(BaseModel):
     quantity: int = Field(gt=0)
     # Only honoured when an officer creates the application on a farmer's behalf.
     farmer_id: Optional[int] = None
+    # Used by officers to find (by phone) or create the farmer account.
+    farmer_phone: Optional[str] = None
+    farmer_email: Optional[str] = None
 
 
 class ApplicationUpdate(BaseModel):

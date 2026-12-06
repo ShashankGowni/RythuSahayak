@@ -622,21 +622,20 @@ const app = (() => {
     const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
     if (!isOfficer && currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
 
-    let farmers = [];
-    if (isOfficer) {
-      try { farmers = await api.get("/applications/farmers"); }
-      catch (err) { ROOT.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`; return; }
-    }
-    const firstFarmer = farmers[0];
-    // Officers pick the farmer once (the name is derived from it); farmers type their own name.
+    // Officers register the farmer on the spot (no picker); farmers fill their own name.
     const farmerField = isOfficer
       ? `<div class="form-field span-2">
-           <label>${i18n.t("app.form.farmer")}</label>
-           <select name="farmer_id" id="farmer-select" class="form-input" required>
-             ${farmers.map(f => `<option value="${f.id}" data-name="${escapeHtml(f.full_name)}">${escapeHtml(f.full_name)} · ${escapeHtml(f.email)}</option>`).join("")}
-           </select>
-           <input type="hidden" name="farmer_name" value="${escapeHtml(firstFarmer ? firstFarmer.full_name : "")}" />
+           <label>${i18n.t("app.form.farmerName")}</label>
+           <input type="text" name="farmer_name" class="form-input" required />
            <p class="file-upload-hint">${i18n.t("app.assistedMode")}</p>
+         </div>
+         <div class="form-field">
+           <label>${i18n.t("app.form.farmerPhone")}</label>
+           <input type="tel" name="farmer_phone" class="form-input" placeholder="+91 98765 43210" />
+         </div>
+         <div class="form-field">
+           <label>${i18n.t("app.form.farmerEmail")}</label>
+           <input type="email" name="farmer_email" class="form-input" placeholder="optional" />
          </div>`
       : `<div class="form-field span-2">
            <label>${i18n.t("app.form.farmerName")}</label>
@@ -1183,7 +1182,8 @@ const app = (() => {
             seed_type: fd.get("seed_type"),
             quantity: parseInt(fd.get("quantity"), 10),
           };
-          if (fd.get("farmer_id")) payload.farmer_id = parseInt(fd.get("farmer_id"), 10);
+          if (fd.get("farmer_phone")) payload.farmer_phone = String(fd.get("farmer_phone")).trim();
+          if (fd.get("farmer_email")) payload.farmer_email = String(fd.get("farmer_email")).trim();
           await api.post("/applications", payload);
           showAlert(alertId, "success", i18n.t("common.success"));
           setTimeout(() => { window.location.hash = "#/dashboard"; }, 1000);
@@ -1333,12 +1333,6 @@ const app = (() => {
 
     // Select-based actions must listen for "change", not "click".
     ROOT.addEventListener("change", async (e) => {
-      if (e.target.id === "farmer-select") {
-        const nameInput = document.querySelector('#app-create-form input[name="farmer_name"]');
-        const option = e.target.options[e.target.selectedIndex];
-        if (nameInput && option) nameInput.value = option.dataset.name || "";
-        return;
-      }
       const select = e.target.closest('select[data-action="change-role"]');
       if (!select) return;
       try {

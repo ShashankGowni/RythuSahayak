@@ -40,11 +40,34 @@ def test_officer_creates_application_for_farmer(client, db):
     assert [a["id"] for a in r.json()] == [app_data["id"]]
 
 
-def test_officer_must_choose_a_farmer(client, db):
+def test_officer_creates_farmer_account_without_a_picker(client, db):
+    from models.user import User
+
     create_user(db, "FO", "fo@test.com", "Pass123", role="FIELD_OFFICER")
     foh = _headers(client, "fo@test.com", "Pass123")
-    r = client.post("/api/v1/applications", json=_payload(), headers=foh)
-    assert r.status_code == 400
+
+    r = client.post(
+        "/api/v1/applications",
+        json=_payload(farmer_name="Ravi Kumar", farmer_phone="+91 98765-43210"),
+        headers=foh,
+    )
+    assert r.status_code == 201, r.text
+    farmer_id = r.json()["farmer_id"]
+
+    farmer = db.query(User).filter(User.id == farmer_id).first()
+    assert farmer.role == "FARMER"
+    assert farmer.full_name == "Ravi Kumar"
+    assert farmer.phone_number == "+919876543210"
+
+    # A second application with the same phone reuses the same farmer account.
+    r = client.post(
+        "/api/v1/applications",
+        json=_payload(farmer_name="Ravi Kumar", farmer_phone="+919876543210"),
+        headers=foh,
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["farmer_id"] == farmer_id
+    assert db.query(User).filter(User.phone_number == "+919876543210").count() == 1
 
 
 def test_officer_cannot_create_for_non_farmer(client, db):
