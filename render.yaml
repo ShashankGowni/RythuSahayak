@@ -20,7 +20,7 @@ services:
       - key: CORS_ORIGINS
         value: "*"
       - key: LLM_PRIMARY_PROVIDER
-        value: openrouter
-      # Add your free OpenRouter key in the Render dashboard (never commit it).
-      - key: OPENROUTER_API_KEY
+        value: groq
+      # Add your free Groq key in the Render dashboard (never commit it).
+      - key: GROQ_API_KEY
         sync: false

@@ -159,7 +159,7 @@ ADMIN_PASSWORD=<a strong password>
 # optional
 SEED_DEMO_DATA=true
 DEMO_PASSWORD=Demo@12345
-OPENROUTER_API_KEY=<your free key>
+GROQ_API_KEY=<your free key>
 ```
 
 Run the app:
@@ -189,7 +189,7 @@ Expected: **49 passed**. Tests use a separate `test_rythusahayak.db` that is cre
 
 ### Deploy
 
-A `Dockerfile` and `render.yaml` are included. On Render: create a **Blueprint** from this repository, or create a Docker web service manually. Set `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and (optionally) `SEED_DEMO_DATA=true`, `DEMO_PASSWORD`, `OPENROUTER_API_KEY`. The app listens on `$PORT`.
+A `Dockerfile` and `render.yaml` are included. On Render: create a **Blueprint** from this repository, or create a Docker web service manually. Set `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and (optionally) `SEED_DEMO_DATA=true`, `DEMO_PASSWORD`, `GROQ_API_KEY`. The app listens on `$PORT`.
 
 > Note: the free Render plan has an ephemeral filesystem. The database and uploads reset on redeploy; demo data is re-seeded automatically when `SEED_DEMO_DATA=true`. For a persistent deployment, mount a disk and point `DATABASE_URL` and `UPLOAD_DIR` at it, or use PostgreSQL.
 

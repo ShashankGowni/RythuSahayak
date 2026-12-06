@@ -125,7 +125,7 @@ or re-run the seed after deleting only the demo farmer's applications.
 
 1. Push the repo to GitHub (public).
 2. On **Render** (free): New → Blueprint → select the repo. `render.yaml` creates a Docker web service.
-3. Set `OPENROUTER_API_KEY` in the Render dashboard (free key from openrouter.ai). Never commit it.
+3. Set `GROQ_API_KEY` in the Render dashboard (free key from console.groq.com). Never commit it.
 4. Wait for the deploy, open the URL, and log in with the demo accounts.
 
 Free-tier notes:
