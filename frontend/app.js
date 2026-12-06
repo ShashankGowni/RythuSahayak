@@ -419,6 +419,11 @@ const app = (() => {
             <input type="password" name="confirm_password" class="form-input" required />
           </div>
           <div class="form-group mt-2">
+            <label>${i18n.t("register.phone")}</label>
+            <input type="tel" name="phone_number" class="form-input" placeholder="+91 98765 43210" />
+            <p class="file-upload-hint">${i18n.t("register.phoneHint")}</p>
+          </div>
+          <div class="form-group mt-2">
             <button type="submit" class="btn btn-primary w-full">${i18n.t("register.submit")}</button>
           </div>
           <p class="mt-2 text-center" style="font-size:0.9rem;">
@@ -670,6 +675,9 @@ const app = (() => {
 
     const role = currentUser.role;
     const s = appData.status;
+    const officerCanUpload =
+      ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(role) &&
+      ["SUBMITTED", "VERIFIED", "APPROVED", "RETURNED"].includes(s);
     let statusActions = "";
 
     const reasonField = (label) => `
@@ -822,7 +830,10 @@ const app = (() => {
         <div id="ai-advice-box"></div>
 
         <div class="card mt-2">
-          <h3>${i18n.t("nav.documents")}</h3>
+          <div class="section-head">
+            <h3>${i18n.t("nav.documents")}</h3>
+            ${officerCanUpload ? `<a class="btn btn-sm btn-outline" href="#/documents/${appData.id}">${i18n.t("app.documents.upload")}</a>` : ""}
+          </div>
           ${docs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th><th>AI</th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty-state">${i18n.t("app.noData")}</div>`}
         </div>
 
@@ -879,14 +890,18 @@ const app = (() => {
   }
 
   async function renderDocumentUpload(appId) {
-    if (currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
+    if (!currentUser) { window.location.hash = "#/login"; return; }
+    const isOfficer = ["FIELD_OFFICER", "AGRICULTURE_OFFICER", "ADMIN"].includes(currentUser.role);
+    if (!isOfficer && currentUser.role !== "FARMER") { window.location.hash = "#/dashboard"; return; }
     let appData;
     try { appData = await api.get("/applications/" + appId); } catch (err) { window.location.hash = "#/dashboard"; return; }
-    if (appData.farmer_id !== currentUser.id) { window.location.hash = "#/dashboard"; return; }
+    if (!isOfficer && appData.farmer_id !== currentUser.id) { window.location.hash = "#/dashboard"; return; }
 
     ROOT.innerHTML = `
       <div class="card" style="max-width:600px;margin:2rem auto;padding:1.5rem;">
         <h2>${i18n.t("app.documents.upload")}</h2>
+        <p class="muted">${i18n.t("app.form.farmerName")}: <strong>${escapeHtml(appData.farmer_name)}</strong> &middot; ${i18n.t("app.status")}: ${badgeFor(appData.status)}</p>
+        ${isOfficer && currentUser.role !== "FARMER" ? `<div class="alert alert-warn">${i18n.t("app.documents.onBehalf")}</div>` : ""}
         <div id="doc-upload-alert"></div>
         <form id="doc-upload-form" data-form="doc-upload" enctype="multipart/form-data">
           <input type="hidden" name="application_id" value="${appId}" />
@@ -1068,13 +1083,30 @@ const app = (() => {
             showAlert(alertId, "error", "Passwords do not match");
             return;
           }
-          await api.post("/auth/register", {
+          const data = await api.post("/auth/register", {
             full_name: fd.get("full_name"),
             email: fd.get("email"),
             password,
+            phone_number: String(fd.get("phone_number") || "").trim() || null,
           });
-          showAlert(alertId, "success", i18n.t("auth.registrationSuccess"));
-          setTimeout(() => { window.location.hash = "#/login"; }, 1200);
+          showAlert(alertId, "success", data.message || i18n.t("auth.registrationSuccess"));
+          if (data.dev_otp) {
+            const form = document.getElementById("register-form");
+            if (form) {
+              form.insertAdjacentHTML("beforeend", `
+                <div class="alert alert-success mt-2">${i18n.t("register.demoOtp")}: <strong>${escapeHtml(data.dev_otp)}</strong></div>
+                <div class="form-group mt-2">
+                  <label>${i18n.t("auth.otp")}</label>
+                  <input type="text" id="register-otp" class="form-input" inputmode="numeric" maxlength="6" />
+                </div>
+                <div class="form-group mt-2">
+                  <button type="button" class="btn btn-outline" data-action="verify-register-phone" data-email="${escapeHtml(fd.get("email"))}">${i18n.t("register.verifyPhone")}</button>
+                </div>
+              `);
+            }
+          } else {
+            setTimeout(() => { window.location.hash = "#/login"; }, 1500);
+          }
         } else if (formType === "forgot-password") {
           const data = await api.post("/auth/forgot-password", { email: fd.get("email") });
           showAlert(alertId, "success", data.message);
@@ -1148,7 +1180,20 @@ const app = (() => {
       const btn = e.target.closest("[data-action]");
       if (!btn) return;
       const action = btn.dataset.action;
-      
+
+      if (action === "verify-register-phone") {
+        const otpEl = document.getElementById("register-otp");
+        const otp = otpEl ? otpEl.value.trim() : "";
+        try {
+          const data = await api.post("/auth/verify-phone", { email: btn.dataset.email, otp });
+          showAlert("register-alert", "success", data.message);
+          setTimeout(() => { window.location.hash = "#/login"; }, 1200);
+        } catch (err) {
+          showAlert("register-alert", "error", err.message || i18n.t("common.error"));
+        }
+        return;
+      }
+
       if (action === "submit-status") {
         const appId = btn.dataset.appId;
         const sel = document.getElementById("new-status");

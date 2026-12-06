@@ -10,6 +10,7 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+    phone_number: Optional[str] = Field(default=None, max_length=20)
 
     @field_validator("password")
     @classmethod
@@ -17,6 +18,16 @@ class UserCreate(BaseModel):
         if not re.search(r"[a-zA-Z]", value) or not re.search(r"\d", value):
             raise ValueError("Password must contain at least one letter and one digit")
         return value
+
+    @field_validator("phone_number")
+    @classmethod
+    def valid_phone(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or not value.strip():
+            return None
+        cleaned = re.sub(r"[\s-]", "", value)
+        if not re.fullmatch(r"\+?\d{10,15}", cleaned):
+            raise ValueError("Enter a valid phone number with 10-15 digits")
+        return cleaned
 
 
 class UserOut(BaseModel):

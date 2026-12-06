@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 from app.api.deps import (
     get_db,
     get_current_active_user,
-    require_farmer,
     require_officer,
     require_admin,
 )
@@ -70,9 +69,11 @@ def upload_document(
     document_type: str = Form(...),
     description: Optional[str] = Form(None),
     file: UploadFile = File(...),
-    current_user: User = Depends(require_farmer),
+    current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
+    """Farmers upload for their own applications; officers can upload on the
+    farmer's behalf when they bring documents to the office."""
     application = (
         db.query(Application).filter(Application.id == application_id).first()
     )
@@ -81,7 +82,10 @@ def upload_document(
             status_code=status.HTTP_404_NOT_FOUND, detail="Application not found"
         )
 
-    if application.farmer_id != current_user.id:
+    if (
+        current_user.role == "FARMER"
+        and application.farmer_id != current_user.id
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to upload documents for this application",
@@ -130,6 +134,8 @@ def upload_document(
                     "document_id": new_document.id,
                     "filename": new_document.original_filename,
                     "document_type": new_document.document_type,
+                    "uploaded_by_role": current_user.role,
+                    "on_behalf_of_farmer": current_user.role != "FARMER",
                 }
             ),
         )

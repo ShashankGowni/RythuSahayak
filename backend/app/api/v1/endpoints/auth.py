@@ -24,6 +24,8 @@ from app.schemas.auth import (
     OfficerAccessRequest,
     PhoneUpdateRequest,
     PhoneVerifyRequest,
+    PublicPhoneVerifyRequest,
+    RegisterResponse,
     ResetPasswordRequest,
     VerifyEmailRequest,
 )
@@ -108,7 +110,9 @@ def _issue_phone_otp(db: Session, user: User) -> str:
     return otp
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED
+)
 def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
     existing_user = db.query(User).filter(User.email == user_data.email).first()
     if existing_user:
@@ -123,12 +127,59 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         hashed_password=hash_password(user_data.password),
         role="FARMER",
         email_verified=False,
+        phone_number=user_data.phone_number,
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
-    _issue_email_verification(db, new_user)
-    return new_user
+
+    verification_token = _issue_email_verification(db, new_user)
+    otp = _issue_phone_otp(db, new_user) if new_user.phone_number else None
+
+    return RegisterResponse(
+        id=new_user.id,
+        full_name=new_user.full_name,
+        email=new_user.email,
+        role=new_user.role,
+        is_active=new_user.is_active,
+        email_verified=new_user.email_verified,
+        phone_number=new_user.phone_number,
+        phone_verified=new_user.phone_verified,
+        message=(
+            "Account created. Verify your email and phone to finish."
+            if otp
+            else "Account created. Verify your email to finish."
+        ),
+        dev_otp=otp if settings.DEMO_MODE else None,
+        dev_token=verification_token if settings.DEMO_MODE else None,
+    )
+
+
+@router.post("/verify-phone", response_model=MessageResponse)
+def verify_phone_public(
+    payload: PublicPhoneVerifyRequest, db: Session = Depends(get_db)
+):
+    """Verify the phone number entered during registration (before login)."""
+    user = db.query(User).filter(User.email == payload.email).first()
+    if (
+        not user
+        or not user.phone_otp_hash
+        or not user.phone_otp_expires_at
+        or _aware(user.phone_otp_expires_at) < _now()
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OTP expired or not requested. Please request a new one.",
+        )
+    if hash_secure_token(payload.otp) != user.phone_otp_hash:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid OTP"
+        )
+    user.phone_verified = True
+    user.phone_otp_hash = None
+    user.phone_otp_expires_at = None
+    db.commit()
+    return MessageResponse(message="Phone number verified successfully.")
 
 
 @router.post("/login", response_model=Token)

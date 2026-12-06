@@ -18,6 +18,34 @@ class MessageResponse(BaseModel):
     dev_otp: Optional[str] = None
 
 
+class RegisterResponse(BaseModel):
+    """User details plus optional demo-only verification helpers."""
+
+    id: int
+    full_name: str
+    email: str
+    role: str
+    is_active: bool
+    email_verified: bool = False
+    phone_number: Optional[str] = None
+    phone_verified: bool = False
+    message: Optional[str] = None
+    dev_otp: Optional[str] = None
+    dev_token: Optional[str] = None
+
+
+class PublicPhoneVerifyRequest(BaseModel):
+    email: EmailStr
+    otp: str = Field(min_length=6, max_length=6)
+
+    @field_validator("otp")
+    @classmethod
+    def numeric_otp(cls, value: str) -> str:
+        if not value.isdigit():
+            raise ValueError("OTP must be 6 digits")
+        return value
+
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
