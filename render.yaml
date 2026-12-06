@@ -17,6 +17,10 @@ services:
         value: Demo@12345
       - key: DATABASE_URL
         value: sqlite:///./rythusahayak.db
+      # Demo only: lets evaluators test email/phone verification without an
+      # email or SMS provider. Remove for a real production deployment.
+      - key: DEMO_MODE
+        value: "true"
       - key: CORS_ORIGINS
         value: "*"
       - key: LLM_PRIMARY_PROVIDER

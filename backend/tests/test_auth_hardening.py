@@ -106,6 +106,43 @@ def test_phone_verification_flow(client, db, monkeypatch):
     assert r.status_code == 400
 
 
+def test_verification_works_for_every_role(client, db, monkeypatch):
+    """The same email/phone verification flow applies to officers and admins."""
+    monkeypatch.setattr(settings, "DEMO_MODE", True)
+    for email, role in (
+        ("fo@test.com", "FIELD_OFFICER"),
+        ("ao@test.com", "AGRICULTURE_OFFICER"),
+        ("admin@test.com", "ADMIN"),
+    ):
+        create_user(db, role.title(), email, "Pass123", role=role)
+        headers = _headers(client, email, "Pass123")
+
+        # Email verification
+        r = client.post("/api/v1/auth/resend-verification", headers=headers)
+        assert r.status_code == 200, r.text
+        token = r.json()["dev_token"]
+        assert client.post(
+            "/api/v1/auth/verify-email", json={"token": token}
+        ).status_code == 200
+
+        # Phone verification
+        r = client.put(
+            "/api/v1/auth/me/phone",
+            json={"phone_number": "+919876500000"},
+            headers=headers,
+        )
+        assert r.status_code == 200, r.text
+        otp = r.json()["dev_otp"]
+        assert client.post(
+            "/api/v1/auth/me/phone/verify", json={"otp": otp}, headers=headers
+        ).status_code == 200
+
+        me = client.get("/api/v1/auth/me", headers=headers).json()
+        assert me["role"] == role
+        assert me["email_verified"] is True
+        assert me["phone_verified"] is True
+
+
 def test_login_lockout_after_repeated_failures(client, db):
     create_user(db, "Ramu", "ramu@test.com", "Ramu123")
 

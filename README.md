@@ -134,6 +134,8 @@ AI is used in exactly two places, and **the human always decides**. Nothing is a
 
 Email and SMS are optional and free by default: without SMTP/Twilio the messages are logged to the console. With `DEMO_MODE=true`, the API also returns the verification link and OTP so an evaluator can test the flow end to end without providers.
 
+**Free setup options:** any free SMTP account works for real email (e.g. a Gmail app password, Brevo's free tier, or Resend's free tier) via `SMTP_HOST`/`SMTP_USERNAME`/`SMTP_PASSWORD`. Phone OTPs need no paid service in `DEMO_MODE`; for real SMS you can plug Twilio or swap in an Indian provider in `app/services/sms.py`. The same verification endpoints work for every role (farmer, field officer, agriculture officer, admin).
+
 ---
 
 ## 6. Main technical decisions
