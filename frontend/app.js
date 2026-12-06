@@ -35,6 +35,58 @@ const app = (() => {
       .replace(/'/g, "&#039;");
   }
 
+  // ---------- In-app feedback (no native browser popups) ----------
+  function showToast(message, type = "success") {
+    const toast = document.createElement("div");
+    toast.className = "toast toast-" + type;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add("hide");
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+
+  function openModal({ title, message, bodyHtml = "", confirmLabel, cancelLabel, danger = false }) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.className = "modal-overlay";
+      overlay.innerHTML = `
+        <div class="modal" role="dialog" aria-modal="true">
+          ${title ? `<h3 class="modal-title">${escapeHtml(title)}</h3>` : ""}
+          ${message ? `<p class="modal-message">${escapeHtml(message)}</p>` : ""}
+          ${bodyHtml}
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-modal="cancel">${escapeHtml(cancelLabel || i18n.t("common.cancel"))}</button>
+            <button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"}" data-modal="ok">${escapeHtml(confirmLabel || i18n.t("common.confirm"))}</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      const input = overlay.querySelector("[data-modal-input]");
+      if (input) input.focus();
+      const close = (value) => {
+        overlay.remove();
+        resolve(value);
+      };
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay || e.target.closest("[data-modal='cancel']")) close(null);
+        else if (e.target.closest("[data-modal='ok']")) close(input ? input.value.trim() : true);
+      });
+      overlay.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") close(null);
+        if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") close(input ? input.value.trim() : true);
+      });
+    });
+  }
+
+  const showConfirm = (message, opts = {}) => openModal({ message, ...opts });
+  const showPrompt = (message, opts = {}) =>
+    openModal({
+      message,
+      bodyHtml: `<textarea class="form-input" data-modal-input rows="3"></textarea>`,
+      ...opts,
+    });
+
   function formatDate(value) {
     if (!value) return "";
     const d = new Date(value);
@@ -1240,19 +1292,24 @@ const app = (() => {
         const status = sel.value;
         const reason = remarks ? remarks.value.trim() : "";
         if ((status === "RETURNED" || status === "REJECTED") && !reason) {
-          alert(i18n.t(status === "RETURNED" ? "common.returnReasonRequired" : "common.rejectReason"));
+          showToast(i18n.t(status === "RETURNED" ? "common.returnReasonRequired" : "common.rejectReason"), "error");
           return;
         }
-        if (!confirm(i18n.t("common.confirmAction") + " " + i18n.t("status." + status) + "?")) return;
+        const confirmed = await showConfirm(
+          i18n.t("common.confirmAction") + " " + i18n.t("status." + status) + "?",
+          { title: i18n.t("app.status") }
+        );
+        if (!confirmed) return;
         try {
           await api.patch("/applications/" + appId + "/status", {
             status,
             remarks: status === "REJECTED" ? reason : (reason || undefined),
             return_reason: status === "RETURNED" ? reason : undefined,
           });
+          showToast(i18n.t("status." + status), "success");
           await render();
         } catch (err) {
-          alert(err.message || i18n.t("common.error"));
+          showToast(err.message || i18n.t("common.error"), "error");
         }
       } else if (action === "get-advice") {
         const appId = btn.dataset.appId;
@@ -1280,11 +1337,11 @@ const app = (() => {
         const appId = btn.dataset.appId;
         try {
           await api.post("/applications/" + appId + "/resubmit", {});
-          alert(i18n.t("app.resubmitted"));
+          showToast(i18n.t("app.resubmitted"), "success");
           window.location.hash = "#/application/" + appId;
           await render();
         } catch (err) {
-          alert(err.message || i18n.t("common.error"));
+          showToast(err.message || i18n.t("common.error"), "error");
         }
       } else if (action === "resend-verification") {
         try {
@@ -1295,42 +1352,58 @@ const app = (() => {
             box.innerHTML = `<div class="alert alert-success">${i18n.t("auth.demoToken")}: <a href="#/verify-email/${encodeURIComponent(data.dev_token)}">${i18n.t("auth.openVerifyLink")}</a></div>`;
           }
         } catch (err) {
-          alert(err.message || i18n.t("common.error"));
+          showToast(err.message || i18n.t("common.error"), "error");
         }
       } else if (action === "approve-officer") {
         const userId = btn.dataset.userId;
-        if (!confirm(i18n.t("officer.confirmApprove"))) return;
+        const ok = await showConfirm(i18n.t("officer.confirmApprove"), {
+          title: i18n.t("officer.approve"),
+          confirmLabel: i18n.t("officer.approve"),
+        });
+        if (!ok) return;
         try {
           await api.post("/admin/role-requests/" + userId + "/approve", {});
+          showToast(i18n.t("officer.approved"), "success");
           await render();
         } catch (err) {
-          alert(err.message || i18n.t("common.error"));
+          showToast(err.message || i18n.t("common.error"), "error");
         }
       } else if (action === "reject-officer") {
         const userId = btn.dataset.userId;
-        const reason = prompt(i18n.t("officer.rejectReason"));
+        const reason = await showPrompt(i18n.t("officer.rejectReason"), {
+          title: i18n.t("officer.reject"),
+          confirmLabel: i18n.t("officer.reject"),
+          danger: true,
+        });
         if (reason === null) return;
         try {
           await api.post("/admin/role-requests/" + userId + "/reject", { reason: reason || undefined });
+          showToast(i18n.t("officer.rejected"), "success");
           await render();
         } catch (err) {
-          alert(err.message || i18n.t("common.error"));
+          showToast(err.message || i18n.t("common.error"), "error");
         }
       } else if (action === "download-doc") {
         const docId = btn.dataset.docId;
         try {
           await api.download("/documents/" + docId + "/download");
         } catch (err) {
-          alert(err.message || i18n.t("common.error"));
+          showToast(err.message || i18n.t("common.error"), "error");
         }
       } else if (action === "deactivate-user") {
         const userId = btn.dataset.userId;
-        if (!confirm(i18n.t("admin.users.deactivate") + "?")) return;
+        const ok = await showConfirm(i18n.t("admin.users.deactivate") + "?", {
+          title: i18n.t("admin.users.deactivate"),
+          confirmLabel: i18n.t("admin.users.deactivate"),
+          danger: true,
+        });
+        if (!ok) return;
         try {
           await api.patch("/users/" + userId + "/deactivate");
+          showToast(i18n.t("admin.users.deactivate"), "success");
           await render();
         } catch (err) {
-          alert(err.message || i18n.t("common.error"));
+          showToast(err.message || i18n.t("common.error"), "error");
         }
       }
     });
@@ -1341,9 +1414,10 @@ const app = (() => {
       if (!select) return;
       try {
         await api.patch("/users/" + select.dataset.userId, { role: select.value });
+        showToast(i18n.t("admin.users.role") + ": " + i18n.t("role." + select.value), "success");
         await render();
       } catch (err) {
-        alert(err.message || i18n.t("common.error"));
+        showToast(err.message || i18n.t("common.error"), "error");
       }
     });
 

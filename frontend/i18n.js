@@ -192,6 +192,7 @@ const i18n = (() => {
       "common.rejectReason": "Rejection reason (required)",
       "common.returnReasonRequired": "Return reason (required)",
       "common.confirmAction": "Confirm action:",
+      "common.confirm": "Confirm",
     },
     te: {
       "app.title": "రైథుసహాయక్",
@@ -385,6 +386,7 @@ const i18n = (() => {
       "common.rejectReason": "తిరస్కరణ కారణం (అవసరం)",
       "common.returnReasonRequired": "తిరిగి పంపడానికి కారణం (అవసరం)",
       "common.confirmAction": "చర్యను నిర్ధారించండి:",
+      "common.confirm": "నిర్ధారించు",
     },
   };
 
