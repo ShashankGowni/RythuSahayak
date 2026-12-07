@@ -1445,16 +1445,14 @@ const app = (() => {
     document.addEventListener("click", (e) => {
       const target = e.target.closest("[data-action]");
       const action = target ? target.dataset.action : null;
-      const adminDrop = document.getElementById("admin-dropdown");
 
       if (action === "toggle-admin-dropdown") {
         target.parentElement.classList.toggle("open");
         return;
       }
-      // Any other click closes the admin menu (a menu link or outside click).
-      if (adminDrop && adminDrop.classList.contains("open")) {
-        adminDrop.classList.remove("open");
-      }
+      // Any other click closes every open dropdown (menu link or outside click),
+      // regardless of role.
+      document.querySelectorAll(".dropdown.open").forEach((d) => d.classList.remove("open"));
       if (!target || ROOT.contains(target)) return;
       if (action === "set-lang") {
         i18n.setLang(target.dataset.lang);
@@ -1477,6 +1475,8 @@ const app = (() => {
   }
 
   async function render() {
+    // Navigating always closes any open dropdown menu.
+    document.querySelectorAll(".dropdown.open").forEach((d) => d.classList.remove("open"));
     applyStaticI18n();
     const hash = window.location.hash || "#/login";
     const path = hash.split("?")[0];
