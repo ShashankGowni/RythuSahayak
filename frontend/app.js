@@ -373,7 +373,7 @@ const app = (() => {
           <div id="profile-dev-token" class="mt-2"></div>
         </div>
 
-        ${me.role === "FARMER" ? renderOfficerAccess(me) : ""}
+        ${me.role === "FARMER" && (me.officer_email_eligible || (me.officer_request_status && me.officer_request_status !== "NONE")) ? renderOfficerAccess(me) : ""}
       </div>
     `;
   }

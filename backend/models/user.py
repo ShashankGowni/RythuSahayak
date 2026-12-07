@@ -39,6 +39,18 @@ class User(Base):
     officer_reviewed_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     officer_reviewed_at = Column(DateTime(timezone=True), nullable=True)
 
+    @property
+    def officer_email_eligible(self) -> bool:
+        """True when the email domain is accepted for officer access."""
+        from app.core.config import settings
+
+        email = (self.email or "").lower()
+        domain = email.rsplit("@", 1)[-1] if "@" in email else ""
+        return any(
+            domain == d or domain.endswith("." + d)
+            for d in settings.gov_email_domains_list
+        )
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
