@@ -4,6 +4,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_active_user
@@ -114,7 +115,10 @@ def _issue_phone_otp(db: Session, user: User) -> str:
     "/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED
 )
 def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
-    existing_user = db.query(User).filter(User.email == user_data.email).first()
+    email = user_data.email.strip().lower()
+    existing_user = (
+        db.query(User).filter(func.lower(User.email) == email).first()
+    )
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -123,7 +127,7 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
 
     new_user = User(
         full_name=user_data.full_name,
-        email=user_data.email,
+        email=email,
         hashed_password=hash_password(user_data.password),
         role="FARMER",
         email_verified=False,
@@ -160,7 +164,8 @@ def verify_phone_public(
     payload: PublicPhoneVerifyRequest, db: Session = Depends(get_db)
 ):
     """Verify the phone number entered during registration (before login)."""
-    user = db.query(User).filter(User.email == payload.email).first()
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
     if (
         not user
         or not user.phone_otp_hash
@@ -186,8 +191,8 @@ def verify_phone_public(
 def login_user(
     form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
 ):
-    email = (form_data.username or "").strip()
-    user = db.query(User).filter(User.email == email).first()
+    email = (form_data.username or "").strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
     now = _now()
 
     if user and user.locked_until and _aware(user.locked_until) > now:
@@ -319,7 +324,8 @@ def resend_verification(
 
 @router.post("/forgot-password", response_model=MessageResponse)
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
     dev_token = _issue_password_reset(db, user) if user else None
     return MessageResponse(
         message="If that email is registered, a password reset link has been sent.",
