@@ -8,7 +8,7 @@ A bilingual (Telugu / English) workflow application for **subsidised seed distri
 >
 > | Role | Name | Email | Password |
 > |---|---|---|---|
-> | Farmer | Ravi Kumar | `farmer@rythusahayak.gov.in` | `Demo@12345` |
+> | Farmer | Ravi Kumar | `farmer@example.com` | `Demo@12345` |
 > | Field Officer | Lakshmi Devi | `field@rythusahayak.gov.in` | `Demo@12345` |
 > | Agriculture Officer | Suresh Rao | `agri@rythusahayak.gov.in` | `Demo@12345` |
 > | Admin | System Administrator | `admin@rythusahayak.gov.in` | as set in `ADMIN_PASSWORD` |

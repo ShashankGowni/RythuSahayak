@@ -21,7 +21,7 @@ from models.user import User
 logger = logging.getLogger(__name__)
 
 DEMO_USERS = [
-    ("Ravi Kumar", "farmer@rythusahayak.gov.in", "FARMER"),
+    ("Ravi Kumar", "farmer@example.com", "FARMER"),
     ("Lakshmi Devi", "field@rythusahayak.gov.in", "FIELD_OFFICER"),
     ("Suresh Rao", "agri@rythusahayak.gov.in", "AGRICULTURE_OFFICER"),
 ]
