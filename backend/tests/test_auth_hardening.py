@@ -68,46 +68,8 @@ def test_forgot_password_unknown_email_is_generic(client):
     assert r.json()["dev_token"] is None
 
 
-def test_phone_verification_flow(client, db, monkeypatch):
-    monkeypatch.setattr(settings, "DEMO_MODE", True)
-    create_user(db, "Ramu", "ramu@test.com", "Ramu123")
-    headers = _headers(client, "ramu@test.com", "Ramu123")
-
-    r = client.put(
-        "/api/v1/auth/me/phone",
-        json={"phone_number": "+91 98765-43210"},
-        headers=headers,
-    )
-    assert r.status_code == 200, r.text
-    otp = r.json()["dev_otp"]
-    assert otp and len(otp) == 6
-
-    r = client.post(
-        "/api/v1/auth/me/phone/verify", json={"otp": otp}, headers=headers
-    )
-    assert r.status_code == 200, r.text
-
-    me = client.get("/api/v1/auth/me", headers=headers).json()
-    assert me["phone_number"] == "+919876543210"
-    assert me["phone_verified"] is True
-
-    # Wrong OTP is rejected
-    r = client.put(
-        "/api/v1/auth/me/phone",
-        json={"phone_number": "+919876543211"},
-        headers=headers,
-    )
-    assert r.status_code == 200
-    fresh_otp = r.json()["dev_otp"]
-    wrong_otp = "000000" if fresh_otp != "000000" else "111111"
-    r = client.post(
-        "/api/v1/auth/me/phone/verify", json={"otp": wrong_otp}, headers=headers
-    )
-    assert r.status_code == 400
-
-
 def test_verification_works_for_every_role(client, db, monkeypatch):
-    """The same email/phone verification flow applies to officers and admins."""
+    """The same email verification flow applies to officers and admins."""
     monkeypatch.setattr(settings, "DEMO_MODE", True)
     for email, role in (
         ("fo@test.com", "FIELD_OFFICER"),
@@ -125,22 +87,9 @@ def test_verification_works_for_every_role(client, db, monkeypatch):
             "/api/v1/auth/verify-email", json={"token": token}
         ).status_code == 200
 
-        # Phone verification
-        r = client.put(
-            "/api/v1/auth/me/phone",
-            json={"phone_number": "+919876500000"},
-            headers=headers,
-        )
-        assert r.status_code == 200, r.text
-        otp = r.json()["dev_otp"]
-        assert client.post(
-            "/api/v1/auth/me/phone/verify", json={"otp": otp}, headers=headers
-        ).status_code == 200
-
         me = client.get("/api/v1/auth/me", headers=headers).json()
         assert me["role"] == role
         assert me["email_verified"] is True
-        assert me["phone_verified"] is True
 
 
 def test_login_lockout_after_repeated_failures(client, db):

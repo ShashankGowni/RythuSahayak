@@ -18,9 +18,15 @@ logger = logging.getLogger(__name__)
 def send_email(to: str, subject: str, body: str) -> bool:
     """Send an email. Returns True when actually delivered via SMTP."""
     if not settings.SMTP_HOST:
-        logger.info(
-            "DEV EMAIL (no SMTP configured)\nTo: %s\nSubject: %s\n%s", to, subject, body
-        )
+        if settings.DEBUG:
+            logger.info(
+                "DEV EMAIL (no SMTP configured)\nTo: %s\nSubject: %s\n%s",
+                to,
+                subject,
+                body,
+            )
+        else:
+            logger.warning("SMTP not configured; email to %s was not sent", to)
         return False
 
     message = EmailMessage()

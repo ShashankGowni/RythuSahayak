@@ -13,7 +13,7 @@ A bilingual (Telugu / English) workflow application for **subsidised seed distri
 > | Agriculture Officer | Suresh Rao | `agri@rythusahayak.gov.in` | `Demo@12345` |
 > | Admin | System Administrator | `admin@rythusahayak.gov.in` | as set in `ADMIN_PASSWORD` |
 >
-> **Verified account:** all demo accounts above are pre-verified (email verified) and active, so testers can log in immediately - no OTP or email confirmation is needed.
+> **Verified account:** all demo accounts above are pre-verified (email verified) and active, so testers can log in immediately - no email confirmation is needed.
 >
 ---
 
@@ -60,6 +60,8 @@ RythuSahayak is a single-page web application served by a FastAPI backend. It ha
 | **Field Officer** | Verify submitted applications, check documents, return for correction or reject with a reason |
 | **Agriculture Officer** | Review verified applications, approve, return or reject |
 | **Admin** | Finalise distribution, manage users, see all applications and the audit log |
+
+> **Registration & roles:** public registration always creates a **Farmer** account. Officer and Admin roles are never self-selected - they are granted through the maker-checker flow (officer request + admin approval) or by an admin in User Management. This prevents privilege escalation.
 
 ### Workflow (4 stages + return loop)
 
@@ -130,13 +132,12 @@ AI is used in exactly two places, and **the human always decides**. Nothing is a
 - **Session revocation**: a password reset bumps a token version, invalidating old tokens.
 - **Email verification**: token links, hashed at rest, with expiry. Toggle enforcement with `REQUIRE_EMAIL_VERIFICATION`.
 - **Password reset**: single-use, expiring links; generic response so emails cannot be enumerated.
-- **Phone verification**: 6-digit OTP, hashed at rest, 10-minute expiry. Toggle enforcement with `REQUIRE_PHONE_VERIFICATION`.
 - **Role-based access control** plus resource ownership checks.
 - **Officer onboarding (maker-checker)**: public registration always creates a farmer. A farmer with a *verified* government email (`GOV_EMAIL_DOMAINS`, e.g. `@ap.gov.in`) can request an officer role from the Profile page; an admin reviews the request (employee ID, department) and approves or rejects it. A role is never self-granted, and every decision is audited.
 
-Email and SMS are optional and free by default: without SMTP/Twilio the messages are logged to the console. With `DEMO_MODE=true`, the API also returns the verification link and OTP so an evaluator can test the flow end to end without providers.
+Email is optional and free by default: without SMTP the messages are logged to the console. With `DEMO_MODE=true`, the API also returns the verification link so an evaluator can test the flow end to end without a provider.
 
-**Free setup options:** any free SMTP account works for real email (e.g. a Gmail app password, Brevo's free tier, or Resend's free tier) via `SMTP_HOST`/`SMTP_USERNAME`/`SMTP_PASSWORD`. Phone OTPs need no paid service in `DEMO_MODE`; for real SMS you can plug Twilio or swap in an Indian provider in `app/services/sms.py`. The same verification endpoints work for every role (farmer, field officer, agriculture officer, admin).
+**Free setup options:** any free SMTP account works for real email (e.g. Brevo's free tier, a Gmail app password, or Resend) via `SMTP_HOST`/`SMTP_USERNAME`/`SMTP_PASSWORD`. The project is configured for Brevo's free SMTP tier (300 emails/day) in the demo environment. The same verification endpoints work for every role (farmer, field officer, agriculture officer, admin).
 
 ---
 
@@ -153,7 +154,7 @@ Email and SMS are optional and free by default: without SMTP/Twilio the messages
 | AI | Provider abstraction (Gemini/Groq/OpenRouter) + local fallback | Free tier only, swappable, never blocks the workflow |
 | Files | Random UUID names outside the web root, authenticated download | No guessable URLs; documents never publicly served |
 | History | Append-only `audit_logs` table | Full traceability of every status change, upload and resubmission |
-| Tests | **pytest** + FastAPI TestClient, isolated SQLite DB | 49 tests across auth, RBAC, workflow, documents, admin, security |
+| Tests | **pytest** + FastAPI TestClient, isolated SQLite DB | 76 tests across auth, RBAC, workflow, documents, admin, security |
 
 **Security highlights:** rate-limited login, security headers/CSP, magic-byte upload checks, role validation, cross-user access tests, no default admin password, `.env` excluded from git.
 
@@ -218,11 +219,11 @@ cd backend
 pytest
 ```
 
-Expected: **49 passed**. Tests use a separate `test_rythusahayak.db` that is created and removed automatically.
+Expected: **76 passed**. Tests use a separate `test_rythusahayak.db` that is created and removed automatically.
 
 ### Deploy
 
-A `Dockerfile` and `render.yaml` are included. On Render: create a **Blueprint** from this repository, or create a Docker web service manually. Set `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and (optionally) `SEED_DEMO_DATA=true`, `DEMO_PASSWORD`, `GROQ_API_KEY`. The app listens on `$PORT`.
+A `Dockerfile` and `render.yaml` are included. On Render: create a **Blueprint** from this repository, or create a Docker web service manually. Set `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, the SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`) and (optionally) `SEED_DEMO_DATA=true`, `DEMO_PASSWORD`, `GROQ_API_KEY`. The app listens on `$PORT`.
 
 > Note: the free Render plan has an ephemeral filesystem. The database and uploads reset on redeploy; demo data is re-seeded automatically when `SEED_DEMO_DATA=true`. For a persistent deployment, mount a disk and point `DATABASE_URL` and `UPLOAD_DIR` at it, or use PostgreSQL.
 
@@ -241,7 +242,7 @@ RythuSahayak/
 │   │   └── main.py            # FastAPI app, middleware, SPA serving, seeding
 │   ├── database/              # engine and session
 │   ├── models/                # User, Application, Document, AuditLog
-│   ├── tests/                 # 44+ pytest tests
+│   ├── tests/                 # 76 pytest tests
 │   ├── alembic/               # migrations
 │   └── demo_data.py           # optional evaluator demo data
 ├── frontend/                  # index.html, app.js, api.js, i18n.js (Telugu/English), style.css
@@ -271,4 +272,4 @@ Then run `python -m alembic upgrade head` (the `psycopg2-binary` driver is in `r
 - JWT is stored in `localStorage` (standard SPA trade-off; CSP is enabled).
 - OCR of scanned images needs the Tesseract binary; PDF text extraction works without it.
 - AI advice depends on a free-tier quota; the app degrades gracefully.
-- No MFA yet; email/SMS providers are optional (console logging by default).
+- No MFA yet; an email provider is optional (console logging by default).

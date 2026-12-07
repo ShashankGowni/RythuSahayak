@@ -18,17 +18,18 @@ class Settings(BaseSettings):
 
     # Authentication hardening
     FRONTEND_BASE_URL: str = "http://localhost:8000"
+    # Set automatically by Render; used as the public base URL when
+    # FRONTEND_BASE_URL is not explicitly configured.
+    RENDER_EXTERNAL_URL: Optional[str] = None
     # Domains accepted for officer access requests (comma-separated).
     GOV_EMAIL_DOMAINS: str = "gov.in,ap.gov.in,telangana.gov.in,nic.in"
     REQUIRE_EMAIL_VERIFICATION: bool = False
-    REQUIRE_PHONE_VERIFICATION: bool = False
     EMAIL_TOKEN_EXPIRE_MINUTES: int = 60
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
-    PHONE_OTP_EXPIRE_MINUTES: int = 10
     MAX_LOGIN_ATTEMPTS: int = 5
     LOGIN_LOCKOUT_MINUTES: int = 15
-    # Demo only: returns verification/reset tokens and phone OTPs in API
-    # responses so evaluators can test without an email/SMS provider.
+    # Demo only: returns verification/reset tokens in API responses so
+    # evaluators can test without an email provider.
     DEMO_MODE: bool = False
 
     # Email delivery (optional). Without SMTP, emails are logged locally.
@@ -38,11 +39,6 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: Optional[str] = None
     SMTP_FROM_EMAIL: str = "no-reply@rythusahayak.gov.in"
     SMTP_USE_TLS: bool = True
-
-    # SMS delivery (optional Twilio). Without it, OTPs are logged locally.
-    TWILIO_ACCOUNT_SID: Optional[str] = None
-    TWILIO_AUTH_TOKEN: Optional[str] = None
-    TWILIO_FROM_NUMBER: Optional[str] = None
 
     # Database
     DATABASE_URL: str = "sqlite:///./rythusahayak.db"
@@ -99,6 +95,18 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
     )
+
+    @property
+    def frontend_base_url(self) -> str:
+        """Public URL used in email links (reset / verification).
+
+        Prefers an explicit FRONTEND_BASE_URL, then Render's auto-injected
+        RENDER_EXTERNAL_URL, so deployed emails never point at localhost.
+        """
+        base = self.FRONTEND_BASE_URL
+        if base == "http://localhost:8000" and self.RENDER_EXTERNAL_URL:
+            base = self.RENDER_EXTERNAL_URL
+        return base.rstrip("/")
 
     @property
     def gov_email_domains_list(self) -> List[str]:

@@ -77,10 +77,6 @@ def ensure_schema() -> None:
             conn.execute(text("UPDATE users SET email_verified = 1"))
         if "phone_number" not in user_cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN phone_number VARCHAR"))
-        if "phone_verified" not in user_cols:
-            conn.execute(
-                text("ALTER TABLE users ADD COLUMN phone_verified BOOLEAN DEFAULT 0")
-            )
         if "verification_token_hash" not in user_cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN verification_token_hash VARCHAR"))
         if "verification_expires_at" not in user_cols:
@@ -89,10 +85,6 @@ def ensure_schema() -> None:
             conn.execute(text("ALTER TABLE users ADD COLUMN reset_token_hash VARCHAR"))
         if "reset_expires_at" not in user_cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN reset_expires_at DATETIME"))
-        if "phone_otp_hash" not in user_cols:
-            conn.execute(text("ALTER TABLE users ADD COLUMN phone_otp_hash VARCHAR"))
-        if "phone_otp_expires_at" not in user_cols:
-            conn.execute(text("ALTER TABLE users ADD COLUMN phone_otp_expires_at DATETIME"))
         if "failed_login_attempts" not in user_cols:
             conn.execute(
                 text("ALTER TABLE users ADD COLUMN failed_login_attempts INTEGER DEFAULT 0")

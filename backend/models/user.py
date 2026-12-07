@@ -17,14 +17,12 @@ class User(Base):
 
     # Authentication / identity
     email_verified = Column(Boolean, default=False, nullable=False)
+    # Optional contact number (used by officers in assisted mode).
     phone_number = Column(String, nullable=True)
-    phone_verified = Column(Boolean, default=False, nullable=False)
     verification_token_hash = Column(String, nullable=True)
     verification_expires_at = Column(DateTime(timezone=True), nullable=True)
     reset_token_hash = Column(String, nullable=True)
     reset_expires_at = Column(DateTime(timezone=True), nullable=True)
-    phone_otp_hash = Column(String, nullable=True)
-    phone_otp_expires_at = Column(DateTime(timezone=True), nullable=True)
     failed_login_attempts = Column(Integer, default=0, nullable=False)
     locked_until = Column(DateTime(timezone=True), nullable=True)
     token_version = Column(Integer, default=0, nullable=False)

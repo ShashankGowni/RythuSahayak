@@ -373,31 +373,6 @@ const app = (() => {
           <div id="profile-dev-token" class="mt-2"></div>
         </div>
 
-        <div class="card mt-2">
-          <h3>${i18n.t("auth.phone")} ${me.phone_number ? verified(me.phone_verified) : ""}</h3>
-          ${me.phone_number ? `<p class="muted">${escapeHtml(me.phone_number)}</p>` : `<p class="muted">${i18n.t("auth.noPhone")}</p>`}
-          <div id="phone-alert"></div>
-          <form data-form="profile-phone">
-            <div class="form-group">
-              <label>${i18n.t("auth.phone")}</label>
-              <input type="tel" name="phone_number" class="form-input" placeholder="+91 98765 43210" value="${escapeHtml(me.phone_number || "")}" required />
-            </div>
-            <div class="form-group mt-2">
-              <button type="submit" class="btn btn-primary">${i18n.t("auth.sendOtp")}</button>
-            </div>
-          </form>
-          <div id="dev-otp-box" class="mt-2"></div>
-          <form data-form="profile-otp">
-            <div class="form-group mt-2">
-              <label>${i18n.t("auth.otp")}</label>
-              <input type="text" name="otp" inputmode="numeric" maxlength="6" class="form-input" required />
-            </div>
-            <div class="form-group mt-2">
-              <button type="submit" class="btn btn-outline">${i18n.t("auth.verifyOtp")}</button>
-            </div>
-          </form>
-        </div>
-
         ${me.role === "FARMER" ? renderOfficerAccess(me) : ""}
       </div>
     `;
@@ -460,7 +435,7 @@ const app = (() => {
 
   function renderRegister() {
     ROOT.innerHTML = `
-      <div class="card" style="max-width:400px;margin:2rem auto;padding:1.5rem;">
+      <div class="card" id="register-card" style="max-width:400px;margin:2rem auto;padding:1.5rem;">
         <h2>${i18n.t("register.title")}</h2>
         <div id="register-alert"></div>
         <form id="register-form" data-form="register">
@@ -482,18 +457,32 @@ const app = (() => {
             ${passwordInput("confirm_password")}
           </div>
           <div class="form-group mt-2">
-            <label>${i18n.t("register.phone")}</label>
-            <input type="tel" name="phone_number" class="form-input" placeholder="+91 98765 43210" required />
-            <p class="file-upload-hint">${i18n.t("register.phoneHint")}</p>
-          </div>
-          <div class="form-group mt-2">
             <button type="submit" class="btn btn-primary w-full">${i18n.t("register.submit")}</button>
           </div>
           <p class="mt-2 text-center" style="font-size:0.9rem;">
             ${i18n.t("register.haveAccount")} <a href="#/login">${i18n.t("nav.login")}</a>
           </p>
+          <p class="file-upload-hint mt-2">${i18n.t("register.officerHint")}</p>
         </form>
       </div>
+    `;
+  }
+
+  // After a successful registration show the email verification step. The
+  // link itself is only rendered when the backend explicitly returns it
+  // (DEMO_MODE).
+  function renderPostRegister(email, data) {
+    const card = document.getElementById("register-card");
+    if (!card) return;
+    const emailBlock = data.dev_token
+      ? `<div class="alert alert-success mt-2">${i18n.t("auth.demoToken")}: <a href="#/verify-email/${encodeURIComponent(data.dev_token)}">${i18n.t("auth.openVerifyLink")}</a></div>`
+      : `<p class="muted mt-2">${i18n.t("register.checkEmail")}</p>`;
+    card.innerHTML = `
+      <h2>${i18n.t("register.title")}</h2>
+      <div id="register-alert"></div>
+      <div class="alert alert-success">${escapeHtml(data.message || i18n.t("auth.registrationSuccess"))}</div>
+      ${emailBlock}
+      <p class="mt-2 text-center"><a href="#/login">${i18n.t("auth.backToLogin")}</a></p>
     `;
   }
 
@@ -1177,7 +1166,6 @@ const app = (() => {
                       formType === "register" ? "register-alert" :
                       formType === "forgot-password" ? "forgot-alert" :
                       formType === "reset-password" ? "reset-alert" :
-                      formType === "profile-phone" || formType === "profile-otp" ? "phone-alert" :
                       formType === "officer-request" ? "officer-alert" :
                       formType === "app-create" ? "app-create-alert" :
                       formType === "app-edit" ? "app-edit-alert" :
@@ -1208,30 +1196,13 @@ const app = (() => {
             showAlert(alertId, "error", i18n.t("auth.passwordMismatch"));
             return;
           }
+          const email = String(fd.get("email") || "").trim();
           const data = await api.post("/auth/register", {
             full_name: fd.get("full_name"),
-            email: fd.get("email"),
+            email,
             password,
-            phone_number: String(fd.get("phone_number") || "").trim() || null,
           });
-          showAlert(alertId, "success", data.message || i18n.t("auth.registrationSuccess"));
-          if (data.dev_otp) {
-            const form = document.getElementById("register-form");
-            if (form) {
-              form.insertAdjacentHTML("beforeend", `
-                <div class="alert alert-success mt-2">${i18n.t("register.demoOtp")}: <strong>${escapeHtml(data.dev_otp)}</strong></div>
-                <div class="form-group mt-2">
-                  <label>${i18n.t("auth.otp")}</label>
-                  <input type="text" id="register-otp" class="form-input" inputmode="numeric" maxlength="6" />
-                </div>
-                <div class="form-group mt-2">
-                  <button type="button" class="btn btn-outline" data-action="verify-register-phone" data-email="${escapeHtml(fd.get("email"))}">${i18n.t("register.verifyPhone")}</button>
-                </div>
-              `);
-            }
-          } else {
-            setTimeout(() => { window.location.hash = "#/login"; }, 1500);
-          }
+          renderPostRegister(email, data);
         } else if (formType === "forgot-password") {
           const data = await api.post("/auth/forgot-password", { email: fd.get("email") });
           showAlert(alertId, "success", data.message);
@@ -1251,15 +1222,6 @@ const app = (() => {
           });
           showAlert(alertId, "success", data.message);
           setTimeout(() => { window.location.hash = "#/login"; }, 1500);
-        } else if (formType === "profile-phone") {
-          const data = await api.put("/auth/me/phone", { phone_number: fd.get("phone_number") });
-          showAlert(alertId, "success", data.message);
-          const box = document.getElementById("dev-otp-box");
-          if (box && data.dev_otp) box.innerHTML = `<div class="alert alert-success">${i18n.t("auth.demoOtp")}: <strong>${escapeHtml(data.dev_otp)}</strong></div>`;
-        } else if (formType === "profile-otp") {
-          const data = await api.post("/auth/me/phone/verify", { otp: fd.get("otp") });
-          showAlert(alertId, "success", data.message);
-          setTimeout(() => render(), 800);
         } else if (formType === "officer-request") {
           const data = await api.post("/auth/officer-access-request", {
             requested_role: fd.get("requested_role"),
@@ -1319,19 +1281,6 @@ const app = (() => {
         const label = i18n.t(show ? "common.hidePassword" : "common.showPassword");
         btn.setAttribute("aria-label", label);
         btn.setAttribute("title", label);
-        return;
-      }
-
-      if (action === "verify-register-phone") {
-        const otpEl = document.getElementById("register-otp");
-        const otp = otpEl ? otpEl.value.trim() : "";
-        try {
-          const data = await api.post("/auth/verify-phone", { email: btn.dataset.email, otp });
-          showAlert("register-alert", "success", data.message);
-          setTimeout(() => { window.location.hash = "#/login"; }, 1200);
-        } catch (err) {
-          showAlert("register-alert", "error", err.message || i18n.t("common.error"));
-        }
         return;
       }
 
@@ -1547,7 +1496,7 @@ const app = (() => {
       else if (route === "reset-password") renderResetPassword(id);
       else if (route === "verify-email") await renderVerifyEmail(id);
       else if (route === "profile") await renderProfile();
-      else if (route === "dashboard") await renderDashboard();
+      else if (route === "dashboard" || route === "applications") await renderDashboard();
       else if (route === "application") {
         if (id === "create") await renderApplicationCreate();
         else if (id === "edit") await renderApplicationEdit(parseInt(parts[2], 10));

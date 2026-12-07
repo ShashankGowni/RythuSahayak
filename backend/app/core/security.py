@@ -21,11 +21,6 @@ def hash_secure_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def generate_otp() -> str:
-    """Six-digit numeric one-time code for phone verification."""
-    return f"{secrets.randbelow(1_000_000):06d}"
-
-
 def hash_password(password: str) -> str:
     return password_hash.hash(password)
 

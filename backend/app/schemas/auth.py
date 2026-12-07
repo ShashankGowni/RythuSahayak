@@ -13,9 +13,8 @@ def _check_password(value: str) -> str:
 
 class MessageResponse(BaseModel):
     message: str
-    # Populated only when DEMO_MODE=true (no email/SMS provider configured).
+    # Populated only when DEMO_MODE=true (no email provider configured).
     dev_token: Optional[str] = None
-    dev_otp: Optional[str] = None
 
 
 class RegisterResponse(BaseModel):
@@ -27,23 +26,8 @@ class RegisterResponse(BaseModel):
     role: str
     is_active: bool
     email_verified: bool = False
-    phone_number: Optional[str] = None
-    phone_verified: bool = False
     message: Optional[str] = None
-    dev_otp: Optional[str] = None
     dev_token: Optional[str] = None
-
-
-class PublicPhoneVerifyRequest(BaseModel):
-    email: EmailStr
-    otp: str = Field(min_length=6, max_length=6)
-
-    @field_validator("otp")
-    @classmethod
-    def numeric_otp(cls, value: str) -> str:
-        if not value.isdigit():
-            raise ValueError("OTP must be 6 digits")
-        return value
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -62,18 +46,6 @@ class ResetPasswordRequest(BaseModel):
 
 class VerifyEmailRequest(BaseModel):
     token: str = Field(min_length=10)
-
-
-class PhoneUpdateRequest(BaseModel):
-    phone_number: str = Field(min_length=10, max_length=20)
-
-    @field_validator("phone_number")
-    @classmethod
-    def valid_phone(cls, value: str) -> str:
-        cleaned = re.sub(r"[\s-]", "", value)
-        if not re.fullmatch(r"\+?\d{10,15}", cleaned):
-            raise ValueError("Enter a valid phone number with 10-15 digits")
-        return cleaned
 
 
 OFFICER_ROLES = ("FIELD_OFFICER", "AGRICULTURE_OFFICER")
@@ -109,14 +81,3 @@ class OfficerRequestOut(BaseModel):
     email_verified: bool = False
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class PhoneVerifyRequest(BaseModel):
-    otp: str = Field(min_length=6, max_length=6)
-
-    @field_validator("otp")
-    @classmethod
-    def numeric_otp(cls, value: str) -> str:
-        if not value.isdigit():
-            raise ValueError("OTP must be 6 digits")
-        return value

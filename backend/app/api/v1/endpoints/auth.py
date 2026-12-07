@@ -12,7 +12,6 @@ from app.core.config import settings
 from app.core.security import (
     create_access_token,
     create_refresh_token,
-    generate_otp,
     generate_secure_token,
     hash_password,
     hash_secure_token,
@@ -23,9 +22,6 @@ from app.schemas.auth import (
     ForgotPasswordRequest,
     MessageResponse,
     OfficerAccessRequest,
-    PhoneUpdateRequest,
-    PhoneVerifyRequest,
-    PublicPhoneVerifyRequest,
     RegisterResponse,
     ResetPasswordRequest,
     VerifyEmailRequest,
@@ -33,7 +29,6 @@ from app.schemas.auth import (
 from app.schemas.token import Token, RefreshRequest
 from app.schemas.user import UserCreate, UserOut
 from app.services.mailer import send_email
-from app.services.sms import send_sms
 from models.audit import AuditLog
 from models.user import User
 
@@ -58,7 +53,7 @@ def _issue_email_verification(db: Session, user: User) -> str:
         minutes=settings.EMAIL_TOKEN_EXPIRE_MINUTES
     )
     db.commit()
-    link = f"{settings.FRONTEND_BASE_URL}/#/verify-email/{token}"
+    link = f"{settings.frontend_base_url}/#/verify-email/{token}"
     send_email(
         user.email,
         "Verify your RythuSahayak email",
@@ -79,7 +74,7 @@ def _issue_password_reset(db: Session, user: User) -> str:
         minutes=settings.RESET_TOKEN_EXPIRE_MINUTES
     )
     db.commit()
-    link = f"{settings.FRONTEND_BASE_URL}/#/reset-password/{token}"
+    link = f"{settings.frontend_base_url}/#/reset-password/{token}"
     send_email(
         user.email,
         "Reset your RythuSahayak password",
@@ -92,23 +87,6 @@ def _issue_password_reset(db: Session, user: User) -> str:
         ),
     )
     return token
-
-
-def _issue_phone_otp(db: Session, user: User) -> str:
-    otp = generate_otp()
-    user.phone_otp_hash = hash_secure_token(otp)
-    user.phone_otp_expires_at = _now() + timedelta(
-        minutes=settings.PHONE_OTP_EXPIRE_MINUTES
-    )
-    db.commit()
-    send_sms(
-        user.phone_number or "",
-        (
-            f"Your RythuSahayak verification code is {otp}. "
-            f"It expires in {settings.PHONE_OTP_EXPIRE_MINUTES} minutes."
-        ),
-    )
-    return otp
 
 
 @router.post(
@@ -131,14 +109,12 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         hashed_password=hash_password(user_data.password),
         role="FARMER",
         email_verified=False,
-        phone_number=user_data.phone_number,
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
 
     verification_token = _issue_email_verification(db, new_user)
-    otp = _issue_phone_otp(db, new_user) if new_user.phone_number else None
 
     return RegisterResponse(
         id=new_user.id,
@@ -147,44 +123,9 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         role=new_user.role,
         is_active=new_user.is_active,
         email_verified=new_user.email_verified,
-        phone_number=new_user.phone_number,
-        phone_verified=new_user.phone_verified,
-        message=(
-            "Account created. Verify your email and phone to finish."
-            if otp
-            else "Account created. Verify your email to finish."
-        ),
-        dev_otp=otp if settings.DEMO_MODE else None,
+        message="Account created. Verify your email to finish.",
         dev_token=verification_token if settings.DEMO_MODE else None,
     )
-
-
-@router.post("/verify-phone", response_model=MessageResponse)
-def verify_phone_public(
-    payload: PublicPhoneVerifyRequest, db: Session = Depends(get_db)
-):
-    """Verify the phone number entered during registration (before login)."""
-    email = payload.email.strip().lower()
-    user = db.query(User).filter(func.lower(User.email) == email).first()
-    if (
-        not user
-        or not user.phone_otp_hash
-        or not user.phone_otp_expires_at
-        or _aware(user.phone_otp_expires_at) < _now()
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OTP expired or not requested. Please request a new one.",
-        )
-    if hash_secure_token(payload.otp) != user.phone_otp_hash:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid OTP"
-        )
-    user.phone_verified = True
-    user.phone_otp_hash = None
-    user.phone_otp_expires_at = None
-    db.commit()
-    return MessageResponse(message="Phone number verified successfully.")
 
 
 @router.post("/login", response_model=Token)
@@ -224,11 +165,6 @@ def login_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Please verify your email before logging in.",
-        )
-    if settings.REQUIRE_PHONE_VERIFICATION and not user.phone_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Please verify your phone number before logging in.",
         )
 
     user.failed_login_attempts = 0
@@ -429,48 +365,3 @@ def request_officer_access(
         message="Request submitted. An administrator will verify your details and approve it."
     )
 
-
-@router.put("/me/phone", response_model=MessageResponse)
-def update_phone(
-    payload: PhoneUpdateRequest,
-    current_user: User = Depends(get_current_active_user),
-    db: Session = Depends(get_db),
-):
-    current_user.phone_number = payload.phone_number
-    current_user.phone_verified = False
-    otp = _issue_phone_otp(db, current_user)
-    return MessageResponse(
-        message="OTP sent to your phone number.",
-        dev_otp=otp if settings.DEMO_MODE else None,
-    )
-
-
-@router.post("/me/phone/verify", response_model=MessageResponse)
-def verify_phone(
-    payload: PhoneVerifyRequest,
-    current_user: User = Depends(get_current_active_user),
-    db: Session = Depends(get_db),
-):
-    if not current_user.phone_number:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Add a phone number first",
-        )
-    if (
-        not current_user.phone_otp_hash
-        or not current_user.phone_otp_expires_at
-        or _aware(current_user.phone_otp_expires_at) < _now()
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OTP expired. Please request a new one.",
-        )
-    if hash_secure_token(payload.otp) != current_user.phone_otp_hash:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid OTP"
-        )
-    current_user.phone_verified = True
-    current_user.phone_otp_hash = None
-    current_user.phone_otp_expires_at = None
-    db.commit()
-    return MessageResponse(message="Phone number verified successfully.")

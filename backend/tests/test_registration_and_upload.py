@@ -1,6 +1,5 @@
 import io
 
-from app.core.config import settings
 from tests.conftest import create_user, login, auth_headers
 
 
@@ -28,57 +27,6 @@ def _make_app(client, headers):
 
 def _pdf(name="doc.pdf"):
     return (name, io.BytesIO(b"%PDF-1.4 fake pdf content"), "application/pdf")
-
-
-def test_registration_with_phone_and_public_otp(client, db, monkeypatch):
-    monkeypatch.setattr(settings, "DEMO_MODE", True)
-    r = client.post(
-        "/api/v1/auth/register",
-        json={
-            "full_name": "Ramu",
-            "email": "ramu@test.com",
-            "password": "Ramu1234",
-            "phone_number": "+91 98765-43210",
-        },
-    )
-    assert r.status_code == 201, r.text
-    data = r.json()
-    assert data["email"] == "ramu@test.com"
-    assert data["role"] == "FARMER"
-    assert data["phone_number"] == "+919876543210"
-    assert data["phone_verified"] is False
-    otp = data["dev_otp"]
-    assert otp and len(otp) == 6
-
-    r = client.post(
-        "/api/v1/auth/verify-phone", json={"email": "ramu@test.com", "otp": otp}
-    )
-    assert r.status_code == 200, r.text
-
-    headers = _headers(client, "ramu@test.com", "Ramu1234")
-    me = client.get("/api/v1/auth/me", headers=headers).json()
-    assert me["phone_verified"] is True
-
-
-def test_registration_without_phone_is_rejected(client, db):
-    r = client.post(
-        "/api/v1/auth/register",
-        json={"full_name": "Ramu", "email": "ramu2@test.com", "password": "Ramu1234"},
-    )
-    assert r.status_code == 422, r.text
-
-
-def test_invalid_phone_rejected_on_registration(client, db):
-    r = client.post(
-        "/api/v1/auth/register",
-        json={
-            "full_name": "Ramu",
-            "email": "ramu3@test.com",
-            "password": "Ramu1234",
-            "phone_number": "123",
-        },
-    )
-    assert r.status_code == 422
 
 
 def test_field_officer_can_upload_on_behalf_of_farmer(client, db):
