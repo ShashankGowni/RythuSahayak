@@ -292,3 +292,25 @@ body {
   .timeline-step { min-width: 100%; }
   .navbar { flex-wrap: wrap; gap: 0.5rem; }
 }
+
+/* --- Officer access requests card (Admin -> User Management only) --- */
+.officer-requests {
+  border-left: 4px solid #2e7d5b;
+  padding: 1rem 1.1rem;
+}
+.officer-requests-head { align-items: center; margin-bottom: 0.75rem; }
+.officer-requests-head h3 { display: flex; align-items: center; gap: 0.5rem; }
+.officer-requests .count-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.75rem; height: 1.75rem; padding: 0 0.5rem;
+  border-radius: 999px; background: #e5e7eb; color: #374151;
+  font-size: 0.85rem; font-weight: 600;
+}
+.officer-requests .count-pill-active { background: #fef3c7; color: #92400e; }
+.officer-requests .empty-state {
+  padding: 1.5rem 1rem; margin: 0;
+  background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+.officer-requests .task { border-radius: 0.5rem; }
+.officer-requests .task-meta { gap: 0.4rem; }

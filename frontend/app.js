@@ -1050,10 +1050,10 @@ const app = (() => {
         <h2>${i18n.t("admin.users.title")}</h2>
         <div id="admin-users-alert"></div>
 
-        <div class="card mb-2">
-          <div class="section-head">
+        <div class="card mb-2 officer-requests">
+          <div class="section-head officer-requests-head">
             <h3>${i18n.t("officer.requestsTitle")}</h3>
-            <span class="muted">${requests.length}</span>
+            <span class="count-pill ${requests.length ? "count-pill-active" : ""}">${requests.length}</span>
           </div>
           ${requests.length ? `<div class="task-list">
             ${requests.map(r => `
