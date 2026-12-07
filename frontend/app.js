@@ -1444,11 +1444,19 @@ const app = (() => {
     // Static navigation elements live outside ROOT.
     document.addEventListener("click", (e) => {
       const target = e.target.closest("[data-action]");
-      if (!target || ROOT.contains(target)) return;
-      const action = target.dataset.action;
+      const action = target ? target.dataset.action : null;
+      const adminDrop = document.getElementById("admin-dropdown");
+
       if (action === "toggle-admin-dropdown") {
         target.parentElement.classList.toggle("open");
-      } else if (action === "set-lang") {
+        return;
+      }
+      // Any other click closes the admin menu (a menu link or outside click).
+      if (adminDrop && adminDrop.classList.contains("open")) {
+        adminDrop.classList.remove("open");
+      }
+      if (!target || ROOT.contains(target)) return;
+      if (action === "set-lang") {
         i18n.setLang(target.dataset.lang);
       } else if (action === "toggle-lang") {
         i18n.setLang(i18n.getLang() === "en" ? "te" : "en");
