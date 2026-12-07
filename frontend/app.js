@@ -201,6 +201,7 @@ const app = (() => {
     currentUser = user;
     const navApps = document.getElementById("nav-apps-link");
     const navProfile = document.getElementById("nav-profile-link");
+    const navDashboard = document.getElementById("nav-dashboard-link");
     const adminDrop = document.getElementById("admin-dropdown");
     const navLoginBtn = document.getElementById("nav-login");
     const navLogoutMobile = document.getElementById("nav-logout-mobile");
@@ -214,15 +215,21 @@ const app = (() => {
       if (navLoginBtn) navLoginBtn.classList.add("hidden");
       if (navLogoutMobile) navLogoutMobile.classList.remove("hidden");
       if (navDashMobile) navDashMobile.classList.remove("hidden");
+      if (navDashboard) navDashboard.classList.remove("hidden");
       if (navApps) navApps.classList.remove("hidden");
       if (navProfile) navProfile.classList.remove("hidden");
       if (adminDrop) adminDrop.classList.toggle("hidden", user.role !== "ADMIN");
     } else {
+      // Clear every trace of the previous session from the navbar.
+      navUser.textContent = "";
+      navRole.textContent = "";
+      navRole.className = "";
       if (navGuest) navGuest.classList.remove("hidden");
       navLogout.classList.add("hidden");
       if (navLoginBtn) navLoginBtn.classList.remove("hidden");
       if (navLogoutMobile) navLogoutMobile.classList.add("hidden");
       if (navDashMobile) navDashMobile.classList.add("hidden");
+      if (navDashboard) navDashboard.classList.add("hidden");
       if (navApps) navApps.classList.add("hidden");
       if (navProfile) navProfile.classList.add("hidden");
       if (adminDrop) adminDrop.classList.add("hidden");
@@ -231,17 +238,7 @@ const app = (() => {
 
   async function handleLogout() {
     api.setToken(null);
-    currentUser = null;
-    navGuest.classList.remove("hidden");
-    navLogout.classList.add("hidden");
-    const navLoginBtn = document.getElementById("nav-login");
-    const navLogoutMobile = document.getElementById("nav-logout-mobile");
-    const navDashMobile = document.getElementById("nav-dashboard-mobile");
-    const navProfile = document.getElementById("nav-profile-link");
-    if (navProfile) navProfile.classList.add("hidden");
-    if (navLoginBtn) navLoginBtn.classList.remove("hidden");
-    if (navLogoutMobile) navLogoutMobile.classList.add("hidden");
-    if (navDashMobile) navDashMobile.classList.add("hidden");
+    setAuth(null);
     window.location.hash = "#/login";
     render();
   }
