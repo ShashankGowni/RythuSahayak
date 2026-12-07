@@ -526,7 +526,7 @@ const app = (() => {
         attentionBanner = `
           <div class="attention-banner">
             <div><strong>${actionableCount}</strong> ${i18n.t("dashboard.needActionNow")}</div>
-            <a href="#priority-queue" class="btn btn-sm btn-primary">${i18n.t("dashboard.reviewNow")}</a>
+            <a href="#priority-queue" class="btn btn-sm btn-primary" data-action="scroll-to" data-target="priority-queue">${i18n.t("dashboard.reviewNow")}</a>
           </div>`;
       }
 
@@ -629,7 +629,7 @@ const app = (() => {
         ${statsHtml}
         ${priorityHtml}
 
-        <div class="card mt-2">
+        <div class="card mt-2" id="applications-section">
           <div class="section-head">
             <h3>${i18n.t("nav.applications")}</h3>
             <span class="muted">${filteredCount}</span>
@@ -1284,6 +1284,15 @@ const app = (() => {
         return;
       }
 
+      if (action === "scroll-to") {
+        e.preventDefault();
+        const el = document.getElementById(btn.dataset.target);
+        if (el && el.scrollIntoView) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        return;
+      }
+
       if (action === "submit-status") {
         const appId = btn.dataset.appId;
         const sel = document.getElementById("new-status");
@@ -1504,7 +1513,15 @@ const app = (() => {
       else if (route === "reset-password") renderResetPassword(id);
       else if (route === "verify-email") await renderVerifyEmail(id);
       else if (route === "profile") await renderProfile();
-      else if (route === "dashboard" || route === "applications") await renderDashboard();
+      else if (route === "dashboard") await renderDashboard();
+      else if (route === "applications") {
+        // Same page as the dashboard, but scrolled to the application list.
+        await renderDashboard();
+        const section = document.getElementById("applications-section");
+        if (section && section.scrollIntoView) {
+          section.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
       else if (route === "application") {
         if (id === "create") await renderApplicationCreate();
         else if (id === "edit") await renderApplicationEdit(parseInt(parts[2], 10));
